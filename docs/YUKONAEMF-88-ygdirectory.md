@@ -51,8 +51,8 @@ Some people hold more than one position: same email, a different title and depar
 
 - `searchEmployees` returns each position as a separate result with its `title`.
 - The type-ahead shows "email · title · department" under each name, and the selected value reads "First Last, Title (email)".
-- Selecting a result stores the email, title and department (`empSelectedEmail`, `empSelectedTitle`, `empSelectedDepartment`).
-- `getEmployee` takes the optional `title` and `department` to return that position's org path and manager. Without them, or if they match none, it returns the person's first position by title, and its `title` says which.
+- Selecting a result stores only the email (`empSelectedEmail`), as the requirement asks: the form doesn't keep which position was picked.
+- `getEmployee` takes the optional `title` and `department` to return that position's org path and manager. Without them, or if they match none, it returns the person's first position by title, and its `title` says which. A rule that calls `getEmployee` with the email from the type-ahead therefore gets the first position of these 10 people, not necessarily the one selected.
 
 ## Operations
 
@@ -77,7 +77,7 @@ In the FDM the operations appear as `GET /bin/yukon-forms/ygdirectory/<operation
 |---|---|
 | Verify the API against the assumptions (operation names, parameters) | The API has three list endpoints only (above). The six operations, their names and parameters are provided by AEM as specified in the ticket. |
 | Downstream fields | Name and email identify the employee. Forms also get the title and org path, and `getEmployee` the manager's name and email. No phone or office details. |
-| Active employees only; filtering inactive/vacant records | The API has no status field and no vacant or placeholder names were found, so every record with an email is treated as active. Records without an email are left out. 20 records share a one-character placeholder `username`, but they have real names and emails, so they are kept. |
+| Active employees only; filtering inactive/vacant records | The API has no status field and no vacant or placeholder names were found, so every record with an email is treated as active. Records without an email are left out. 20 records share a one-character placeholder `username`, but they have real names and emails, so they are kept. Rechecked on 2026-12-03 against live `/employees` (5,416 records): none of the 24 fields is a status, vacancy or end-date field; no record has an empty email, a blank name, or "vacant"/"vacancy"/"TBD" in its name or title; `?status=active`, `?active=true` and `?includeInactive=false` are ignored (same 5,416 records). 123 records have an email outside `yukon.ca` (Workers' Safety and Compensation Board, Water Board, Legislative Assembly, Elections Yukon, courts); they are kept. Vendor to confirm in the API spec that no status field or parameter exists. |
 | Email lookup endpoint, or shape `getEmployee` via keyword search | There is no email endpoint. `getEmployee` looks the email up in the cached copy, ignoring case. |
 | Manager name resolution | `manager` holds the manager's `full_name` (`First.Last`). It is matched against employees' `full_name`, ignoring case; several positions of one person count as one person. 4,260 of 4,358 managers match exactly one employee. When several people share the name, the one in the same department is used; if that is still ambiguous, or nobody matches, the manager values are empty. |
 | Source of the branch and unit lists | `/divisions`: `getBranches` and `getUnits` filter its rows by the parent names. Every employee's organization path exists there. |
@@ -91,7 +91,6 @@ The build follows the boards of 2026-11-16 except where later client decisions c
 
 | Board | Built | Reason |
 |---|---|---|
-| Type-ahead has two hidden outputs, "nothing else" | Four: also `empSelectedTitle` and `empSelectedDepartment` | Multiple positions: the form must store the selected one |
 | Selected value "First Last (email)" | "First Last, Title (email)" | Multiple positions |
 | Option line 2 "email · department" | "email · title · department" | Multiple positions |
 | `getEmployee` input `email` | `email`, plus optional `title` and `department`; output adds `title` | Multiple positions; forms need the title |
@@ -102,31 +101,31 @@ The build follows the boards of 2026-11-16 except where later client decisions c
 | Operations named `searchEmployees`, `getEmployee`, … | In the rule editor they are named `GET /bin/yukon-forms/ygdirectory/searchEmployees` and so on, with the short name as their description | AEM names OpenAPI 3 operations by method and path |
 | Matched text bold on line 1 | Also bold in the email on line 2 | Search matches the email too |
 | Live region "{n} results available" | Same, followed by the count line ("Showing {n} of {total} results. …") when there are more results | The count line in the list is hidden from screen readers; they hear it here |
-| Prefixed field names when a form uses the fragment twice | Same names, each instance working on the fields of its own panel; names can be changed in the dialog | Fragment instances are already scoped |
 | Test form can be a copy of the RAP form | A separate test form | Allowed by the board |
 | "Search for an employee" shown as required (*) | Not required by default | Fragment properties apply to every form that uses it; eServices decides per form |
 
 ## Type-ahead fragment `fragEmployeeLookup`
 
-- `empSearch` (component `yukon-forms/components/adaptiveForm/employeelookup`; label "Search for an employee", help text "Type at least 3 letters of the employee’s first name, last name or email address, then select the employee from the list." behind the "?" icon, no placeholder, not required), and hidden `empSelectedEmail`, `empSelectedTitle`, `empSelectedDepartment` and `empSearchStatus`.
+- `empSearch` (component `yukon-forms/components/adaptiveForm/employeelookup`; label "Search for an employee", help text "Type at least 3 letters of the employee’s first name, last name or email address, then select the employee from the list." behind the "?" icon, no placeholder, not required), and hidden `empSelectedEmail` and `empSearchStatus`. Nothing else: no other output fields, no fallback, no per-form settings.
 - Searches from 3 characters, 300 ms after the last keystroke, with a 10 s timeout, through `searchEmployees`.
 - List: line 1 "First Last" with the matching parts in bold (also in the email on line 2); line 2 "email · title · department", muted. A person with several positions appears once per position. Up to the maximum number of results (10 by default; Cloud Manager variable `YG_DIRECTORY_SEARCH_MAX_RESULTS`, 1 to 100), then "Showing {n} of {total} results. Keep typing to narrow the list."
-- WAI-ARIA combobox: `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`; the list is a `listbox` of `option`s. Up/Down highlight (light blue-green background, dark text), Enter selects, Esc closes the list (and the no-match message) and keeps the typed text. Only Enter or a click selects: Tab moves on without picking the top result. Focusing the field again after a selection doesn't search. A polite live region announces "{n} results available", followed by the count line when there are more results.
+- WAI-ARIA combobox: `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`; the list is a `listbox` of `option`s. Up/Down highlight (light blue-green background, dark text), Enter selects, Esc closes the list (and the no-match message) and keeps the typed text. Only Enter or a click selects: Tab moves on without picking the top result or the highlighted one (it puts back the typed text), and Right-arrow doesn't fill in a result. Focusing the field again after a selection doesn't search. A polite live region announces "{n} results available", followed by the count line when there are more results.
 - No match: "No employees match “{text}”. Check the spelling or search by email address." in the list area (a box styled like the results list), and `empSearchStatus` = `noResults`.
 - Error, timeout or user not signed in: `empSearchStatus` = `unavailable`, with no message (the form's own rules show the fallback).
-- Selection: shows "First Last, Title (email)", sets `empSelectedTitle`, `empSelectedDepartment`, then `empSelectedEmail`, and `empSearchStatus` = `ok`. The email is set last so a rule on it can call `getEmployee` with the title and department. Typing again clears all three.
-- Text without a selection fails validation with "Select an employee from the list" (`validateExp` on `empSearch`; also checked on the server when the form has server-side validation enabled).
-- All messages are field properties (Employee lookup section of the field dialog), so French forms set their own text. Left blank, they show the English defaults. Forms that use a fragment share its text, so a French form uses a French copy of the fragment: copy `frag-employee-lookup` (for example to `frag-employee-lookup-fr`) and enter the French text on its `empSearch`: label, help text, and in the Employee lookup section the three messages (no results, more results, results announcement) and the "Select an employee from the list" message.
+- Selection: shows "First Last, Title (email)", sets `empSelectedEmail` and `empSearchStatus` = `ok`. Typing again clears `empSelectedEmail`.
+- Both outputs are ordinary hidden fields, so form rules can start from "When … is changed". The script sets them with `guideBridge.setProperty`, which runs those rules and calculations; assigning `field.value` directly doesn't, in this AEM version.
+- Text without a selection fails validation with "Select an employee from the list" (`validateExp` on `empSearch`, which finds the email field from its own name, so it also works with a prefix; also checked on the server when the form has server-side validation enabled).
+- Messages (no results, more results, results announcement, "Select an employee from the list") are in the script, in English and French; the language comes from the form page's `jcr:language` (`fr…` gives French). French wording to be confirmed by the translator. There's no per-form setting. The label and help text are fragment properties in English: a French form that needs them in French uses a French copy of the fragment.
 - Whether the field is required is a fragment property too, so it applies to every form that uses the fragment. It is not required by default; a form that needs it required uses its own copy of the fragment with `empSearch` marked required.
-- Several lookups can be on one form: each instance uses the fields in its own panel. The output field names can be changed in the dialog; update `empSearch`'s validation script if `empSelectedEmail` is renamed. Nothing else is set per form: the FDM, the operation, 3 characters, 300 ms and 10 s are fixed in the component.
+- The fragment can sit in any panel of any form, once per form. AEM gives fields with the same name the same value, so two copies of the fragment on one form would share their outputs. For a second lookup, prefix the three names: add the Employee Lookup component and two hidden text boxes named, for example, `mgrEmpSearch`, `mgrEmpSelectedEmail` and `mgrEmpSearchStatus`. The script finds the outputs by replacing `empSearch` at the end of the field's name (any case), in the same panel. The FDM, the operation, 3 characters, 300 ms and 10 s are fixed in the component.
 
 ## Test form
 
 `/content/forms/af/yukon-forms/directory-lookup/ygdirectory-test-form`:
 
-1. Two `fragEmployeeLookup` instances, with their `empSelectedEmail`, `empSearchStatus`, `empSelectedTitle` and `empSelectedDepartment` shown, and a Validate button.
+1. A `fragEmployeeLookup` instance and a second lookup with prefixed names (`mgrEmpSearch`, `mgrEmpSelectedEmail`, `mgrEmpSearchStatus`), with their outputs shown, and a Validate button.
 2. `searchEmployees`: keyword, count, total and the returned employees.
-3. `getEmployee`: filled from the first lookup's selection (email, title and department), or from a typed email.
+3. `getEmployee`: the email is filled from the first lookup's selection, or typed; title and department are optional and typed.
 4. `getDepartments` → `getDivisions` → `getBranches` → `getUnits` as chained drop-downs, with each list's count.
 
 Type-ahead states: 1 to 4 and 3C appear by using the first lookup. For 3B (`unavailable`), open the published form signed out and type 3 letters: the lookup is refused and the status field shows `unavailable`.
@@ -134,6 +133,12 @@ Type-ahead states: 1 to 4 and 3C appear by using the first lookup. For 3B (`unav
 Its division and branch rules call the next operation only when the field has a value (`if (this.value) { … }`). Since the inputs became optional this only saves a call: without it, the next list is simply empty. The counts of the lower lists keep their last value when a parent is cleared.
 
 Its rules use the code the rule editor's Invoke Service generates (`guidelib.dataIntegrationUtils.executeOperation` / `setOptionsFromService`), so they open in the code editor rather than the visual editor. The search button is the exception: it uses `executeOperationV2` with its own callback to list the returned employees in one text field.
+
+## Deployment
+
+The code (component, script, client libraries) deploys with the pipeline as usual. The fragment and the test form (`/content/forms/af/yukon-forms/directory-lookup`) do not: `ui.content` installs `/content/forms/af/yukon-forms/` with `mode="merge"`, which adds missing nodes but never changes or removes existing ones, so an environment that already has the fragment keeps its old version.
+
+To update the fragment on an environment, install the content package `yukon-forms.directory-lookup` (group `yukon-forms`) manually in Package Manager, after the matching code is deployed. It replaces `/content/forms/af/yukon-forms/directory-lookup` (edits made there in AEM are lost) and merges `/content/dam/formsanddocuments/yukon-forms/directory-lookup`. Then refresh the cached HTML of each form that uses the fragment (save the form, or update its `jcr:lastModified`); until then it loads a client library that no longer exists.
 
 ## Configuration
 

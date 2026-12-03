@@ -79,7 +79,7 @@
                             <typeAheadHelp
                                 jcr:primaryType="nt:unstructured"
                                 sling:resourceType="fd/af/components/guidetextdraw"
-                                _value="&lt;p>Try: a name (3+ letters), two words such as &lt;em>first last&lt;/em>, an email, text that matches nothing, then edit or clear a selection. Leave text without selecting and press Validate to see the required-selection error. The second lookup shows two instances on one form.&lt;/p>"
+                                _value="&lt;p>Try: a name (3+ letters), two words such as &lt;em>first last&lt;/em>, an email, text that matches nothing, then edit or clear a selection. Leave text without selecting and press Validate to see the required-selection error. The second lookup (mgrEmpSearch, mgrEmpSelectedEmail, mgrEmpSearchStatus) shows a second lookup on one form: its three names carry the prefix mgr. A form can use the fragment only once, because AEM gives fields with the same name the same value.&lt;/p>"
                                 guideNodeClass="guideTextDraw"
                                 name="typeAheadHelp"
                                 textIsRich="true">
@@ -139,14 +139,62 @@
                                         width="6"/>
                                 </cq:responsive>
                             </employeeStatusShown>
-                            <employeeTitleShown
+                            <mgrEmpSearch
                                 jcr:primaryType="nt:unstructured"
-                                jcr:title="empSelectedTitle"
+                                jcr:title="Manager (prefixed names)"
+                                sling:resourceType="yukon-forms/components/adaptiveForm/employeelookup"
+                                autocomplete="{Boolean}false"
+                                guideNodeClass="guideTextBox"
+                                initScript="// Registers the ygDirectory searchEmployees operation that the Employee Lookup type-ahead calls from this field.&#xa;// AEM only lets a field invoke form data model operations that its own rules reference. Do not remove.&#xa;if (false) {&#xa;    guidelib.dataIntegrationUtils.executeOperation({&#xa;        &quot;formDataModelId&quot;: &quot;/content/dam/formsanddocuments-fdm/yukon-forms/ygdirectory&quot;,&#xa;        &quot;operationTitle&quot;: &quot;GET /bin/yukon-forms/ygdirectory/searchEmployees&quot;,&#xa;        &quot;operationName&quot;: &quot;GET /bin/yukon-forms/ygdirectory/searchEmployees&quot;&#xa;    }, {}, {});&#xa;}"
+                                name="mgrEmpSearch"
+                                validateExp="!this.value || (function (field) { var want = ((/empSearch$/i.test(field.name) ? field.name.slice(0, -9) : &quot;&quot;) + &quot;empSelectedEmail&quot;).toLowerCase(); return field.parent.items.some(function (f) { return String(f.name).toLowerCase() === want &amp;&amp; !!f.value; }); })(this)"
+                                validateExpMessage="Select an employee from the list">
+                                <cq:responsive jcr:primaryType="nt:unstructured">
+                                    <default
+                                        jcr:primaryType="nt:unstructured"
+                                        behavior="newline"
+                                        offset="0"
+                                        width="12"/>
+                                </cq:responsive>
+                            </mgrEmpSearch>
+                            <mgrEmpSelectedEmail
+                                jcr:primaryType="nt:unstructured"
+                                jcr:title="Manager selected email"
                                 sling:resourceType="fd/af/components/guidetextbox"
-                                calcExp="employee.empSelectedTitle.value"
+                                guideNodeClass="guideTextBox"
+                                name="mgrEmpSelectedEmail"
+                                visible="{Boolean}false">
+                                <cq:responsive jcr:primaryType="nt:unstructured">
+                                    <default
+                                        jcr:primaryType="nt:unstructured"
+                                        behavior="newline"
+                                        offset="0"
+                                        width="12"/>
+                                </cq:responsive>
+                            </mgrEmpSelectedEmail>
+                            <mgrEmpSearchStatus
+                                jcr:primaryType="nt:unstructured"
+                                jcr:title="Manager search status"
+                                sling:resourceType="fd/af/components/guidetextbox"
+                                guideNodeClass="guideTextBox"
+                                name="mgrEmpSearchStatus"
+                                visible="{Boolean}false">
+                                <cq:responsive jcr:primaryType="nt:unstructured">
+                                    <default
+                                        jcr:primaryType="nt:unstructured"
+                                        behavior="newline"
+                                        offset="0"
+                                        width="12"/>
+                                </cq:responsive>
+                            </mgrEmpSearchStatus>
+                            <mgrEmailShown
+                                jcr:primaryType="nt:unstructured"
+                                jcr:title="mgrEmpSelectedEmail"
+                                sling:resourceType="fd/af/components/guidetextbox"
+                                calcExp="mgrEmpSelectedEmail.value"
                                 enabled="{Boolean}false"
                                 guideNodeClass="guideTextBox"
-                                name="employeeTitleShown">
+                                name="mgrEmailShown">
                                 <cq:responsive jcr:primaryType="nt:unstructured">
                                     <default
                                         jcr:primaryType="nt:unstructured"
@@ -154,15 +202,15 @@
                                         offset="0"
                                         width="6"/>
                                 </cq:responsive>
-                            </employeeTitleShown>
-                            <employeeDepartmentShown
+                            </mgrEmailShown>
+                            <mgrStatusShown
                                 jcr:primaryType="nt:unstructured"
-                                jcr:title="empSelectedDepartment"
+                                jcr:title="mgrEmpSearchStatus"
                                 sling:resourceType="fd/af/components/guidetextbox"
-                                calcExp="employee.empSelectedDepartment.value"
+                                calcExp="mgrEmpSearchStatus.value"
                                 enabled="{Boolean}false"
                                 guideNodeClass="guideTextBox"
-                                name="employeeDepartmentShown">
+                                name="mgrStatusShown">
                                 <cq:responsive jcr:primaryType="nt:unstructured">
                                     <default
                                         jcr:primaryType="nt:unstructured"
@@ -170,55 +218,7 @@
                                         offset="0"
                                         width="6"/>
                                 </cq:responsive>
-                            </employeeDepartmentShown>
-                            <approver
-                                jcr:primaryType="nt:unstructured"
-                                jcr:title="Approver (second instance)"
-                                sling:resourceType="fd/af/components/panel"
-                                fragRef="/content/dam/formsanddocuments/yukon-forms/directory-lookup/frag-employee-lookup"
-                                guideNodeClass="guidePanel"
-                                name="approver">
-                                <layout
-                                    jcr:primaryType="nt:unstructured"
-                                    sling:resourceType="fd/af/layouts/gridFluidLayout2"
-                                    nonNavigable="{Boolean}true"
-                                    toolbarPosition="Bottom"/>
-                                <items
-                                    jcr:primaryType="nt:unstructured"
-                                    sling:resourceType="fd/af/layouts/gridFluidLayout2"/>
-                            </approver>
-                            <approverEmailShown
-                                jcr:primaryType="nt:unstructured"
-                                jcr:title="Approver empSelectedEmail"
-                                sling:resourceType="fd/af/components/guidetextbox"
-                                calcExp="approver.empSelectedEmail.value"
-                                enabled="{Boolean}false"
-                                guideNodeClass="guideTextBox"
-                                name="approverEmailShown">
-                                <cq:responsive jcr:primaryType="nt:unstructured">
-                                    <default
-                                        jcr:primaryType="nt:unstructured"
-                                        behavior="newline"
-                                        offset="0"
-                                        width="6"/>
-                                </cq:responsive>
-                            </approverEmailShown>
-                            <approverStatusShown
-                                jcr:primaryType="nt:unstructured"
-                                jcr:title="Approver empSearchStatus"
-                                sling:resourceType="fd/af/components/guidetextbox"
-                                calcExp="approver.empSearchStatus.value"
-                                enabled="{Boolean}false"
-                                guideNodeClass="guideTextBox"
-                                name="approverStatusShown">
-                                <cq:responsive jcr:primaryType="nt:unstructured">
-                                    <default
-                                        jcr:primaryType="nt:unstructured"
-                                        behavior="newline"
-                                        offset="0"
-                                        width="6"/>
-                                </cq:responsive>
-                            </approverStatusShown>
+                            </mgrStatusShown>
                             <validateLookups
                                 jcr:primaryType="nt:unstructured"
                                 jcr:title="Validate"
@@ -348,7 +348,7 @@
                             <employeeHelp
                                 jcr:primaryType="nt:unstructured"
                                 sling:resourceType="fd/af/components/guidetextdraw"
-                                _value="&lt;p>Filled from the first type-ahead's selection (email, title and department pick the selected position), or type an email and press Get employee.&lt;/p>"
+                                _value="&lt;p>Email is filled from the first type-ahead's selection, or type one and press Get employee. Title and department are optional: type them to pick one position of a person who holds several; without them getEmployee returns the person's first position by title.&lt;/p>"
                                 guideNodeClass="guideTextDraw"
                                 name="employeeHelp"
                                 textIsRich="true">
@@ -380,7 +380,6 @@
                                 jcr:primaryType="nt:unstructured"
                                 jcr:title="Title (optional)"
                                 sling:resourceType="fd/af/components/guidetextbox"
-                                calcExp="employee.empSelectedTitle.value"
                                 guideNodeClass="guideTextBox"
                                 name="lookupTitle">
                                 <cq:responsive jcr:primaryType="nt:unstructured">
@@ -395,7 +394,6 @@
                                 jcr:primaryType="nt:unstructured"
                                 jcr:title="Department (optional)"
                                 sling:resourceType="fd/af/components/guidetextbox"
-                                calcExp="employee.empSelectedDepartment.value"
                                 guideNodeClass="guideTextBox"
                                 name="lookupDepartment">
                                 <cq:responsive jcr:primaryType="nt:unstructured">
