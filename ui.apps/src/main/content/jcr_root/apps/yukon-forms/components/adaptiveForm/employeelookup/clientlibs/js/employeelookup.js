@@ -4,18 +4,17 @@
  * Calls the searchEmployees operation of the ygDirectory form data model through the form's
  * .af.dermis endpoint (the same request the rule editor's Invoke Service makes), with its own
  * debounce and timeout and without the full-page loading overlay. Each result is one position: a
- * person with several titles appears once per title. Writes to sibling fields in the same panel,
- * found by name (configurable in the dialog):
- *   - empSelectedEmail:      email of the selected employee, empty when nothing is selected
- *   - empSelectedTitle:      title of the selected position (pass it to getEmployee with the department)
- *   - empSelectedDepartment: department of the selected position
- *   - empSearchStatus:       ok | noResults | unavailable (also when the user is not signed in)
+ * person with several titles appears once per title. Writes to two hidden fields in the same panel:
+ *   - empSelectedEmail: email of the selected employee, empty when nothing is selected
+ *   - empSearchStatus:  ok | noResults | unavailable (also when the user is not signed in)
+ * There are no per-form settings. When a form uses the lookup twice, the three names carry the same
+ * prefix (for example mgrEmpSearch, mgrEmpSelectedEmail, mgrEmpSearchStatus): the outputs are the
+ * fields named like this field, with "empSearch" replaced (case doesn't matter). Messages are in
+ * English or French, from the language of the form's page (jcr:language).
  *
  * Accessibility: WAI-ARIA 1.2 combobox on the input (role=combobox, aria-autocomplete=list,
  * aria-expanded, aria-controls, aria-activedescendant), listbox/option roles on the menu, and a
  * polite live region announcing the number of results. typeahead.js provides Up/Down, Enter and Esc.
- *
- * Several lookups can sit on one form: each instance only touches its own panel.
  */
 (function ($) {
     "use strict";
@@ -23,6 +22,44 @@
     var INIT_KEY = "employeeLookupInitialized";
     var STATUS = { OK: "ok", NO_RESULTS: "noResults", UNAVAILABLE: "unavailable" };
     var WORD_BREAK = /[\s\-'’._@]/;
+    var SEARCH_NAME = "empSearch";
+    var EMAIL_NAME = "empSelectedEmail";
+    var STATUS_NAME = "empSearchStatus";
+    // French wording to be confirmed by the translator.
+    var MESSAGES = {
+        en: {
+            noResults: "No employees match “{0}”. Check the spelling or search by email address.",
+            moreResults: "Showing {0} of {1} results. Keep typing to narrow the list.",
+            resultsAvailable: "{0} results available",
+            selectionRequired: "Select an employee from the list"
+        },
+        fr: {
+            noResults: "Aucun employé ne correspond à « {0} ». Vérifiez l’orthographe ou cherchez par adresse courriel.",
+            moreResults: "{0} résultats affichés sur {1}. Continuez à taper pour réduire la liste.",
+            resultsAvailable: "{0} résultats disponibles",
+            selectionRequired: "Sélectionnez un employé dans la liste"
+        }
+    };
+
+    /**
+     * Sets a field's value so that the form reacts as it does to a user's change: "When … is changed"
+     * rules (value commit scripts) and calculations run. Assigning field.value directly doesn't run them.
+     */
+    function setValue(field, value) {
+        if (window.guideBridge && guideBridge.setProperty) {
+            guideBridge.setProperty([field.somExpression], "value", [value]);
+        } else {
+            field.value = value;
+        }
+    }
+
+    /** The prefix of a lookup field's name: "" for empSearch, "mgr" for mgrEmpSearch. */
+    function namePrefix(name) {
+        name = String(name || "");
+        var lower = name.toLowerCase();
+        var suffix = SEARCH_NAME.toLowerCase();
+        return lower.slice(-suffix.length) === suffix ? name.slice(0, -suffix.length) : "";
+    }
 
     function format(template, args) {
         return String(template).replace(/\{(\d+)\}/g, function (match, index) {
@@ -116,18 +153,18 @@
         var data = this.$root.data();
         this.fdmPath = data.fdmPath;
         this.operation = data.operation;
-        this.emailFieldName = data.emailField || "empSelectedEmail";
-        this.titleFieldName = data.titleField || "empSelectedTitle";
-        this.departmentFieldName = data.departmentField || "empSelectedDepartment";
-        this.statusFieldName = data.statusField || "empSearchStatus";
         this.minChars = parseInt(data.minChars, 10) || 3;
         this.debounceMs = parseInt(data.debounceMs, 10) || 300;
         this.timeoutMs = parseInt(data.timeoutMs, 10) || 10000;
-        this.messages = {
-            noResults: data.msgNoResults,
-            moreResults: data.msgMoreResults,
-            resultsAvailable: data.msgResultsAvailable
-        };
+        this.messages = String(data.language || "").toLowerCase().indexOf("fr") === 0 ? MESSAGES.fr : MESSAGES.en;
+        var model = this.model();
+        var prefix = namePrefix(model && model.name);
+        this.emailFieldName = prefix + EMAIL_NAME;
+        this.statusFieldName = prefix + STATUS_NAME;
+        if (model) {
+            // The fragment's validation message is in English; French forms show the French one.
+            model.validateExpMessage = this.messages.selectionRequired;
+        }
         this.requestSeq = 0;
         this.timer = null;
         this.selectedText = null;
@@ -177,7 +214,8 @@
                 }
             );
 
-            this.$menu = this.$input.closest(".twitter-typeahead").find(".tt-menu");
+            // AEM moves the input out of typeahead.js's wrapper, so look for the menu in the whole component.
+            this.$menu = this.$root.find(".tt-menu").first();
             this.$menu.attr({ id: this.listboxId, role: "listbox" });
             var label = this.labelText();
             if (label) {
@@ -203,6 +241,18 @@
             this.$input.on("typeahead:beforeautocomplete", function (e) {
                 e.preventDefault();
             });
+            // typeahead.js also selects the highlighted result on Tab. Runs before its handler (capture
+            // phase): puts back the typed text, closes the list and lets Tab move on without selecting.
+            this.$input[0].addEventListener("keydown", function (e) {
+                if ((e.key === "Tab" || e.keyCode === 9) && self.$menu.find(".tt-cursor").length) {
+                    e.stopImmediatePropagation();
+                    var typeahead = self.$input.data("ttTypeahead");
+                    if (typeahead && typeahead.input) {
+                        typeahead.input.resetInputValue();
+                    }
+                    self.$input.typeahead("close");
+                }
+            }, true);
             // Esc closes the list area, including the "No employees match" message.
             this.$input.on("keydown", function (e) {
                 if (e.key === "Escape" || e.key === "Esc" || e.keyCode === 27) {
@@ -239,7 +289,7 @@
                 return null;
             }
             for (var i = 0; i < items.length; i++) {
-                if (items[i].name === name) {
+                if (String(items[i].name).toLowerCase() === name.toLowerCase()) {
                     return items[i];
                 }
             }
@@ -249,15 +299,11 @@
         setSibling: function (name, value) {
             var field = this.sibling(name);
             if (field && field.value !== value) {
-                field.value = value;
+                setValue(field, value);
             }
         },
 
         setSelection: function (employee) {
-            // Email last: rules usually call getEmployee when it changes, and need the title and
-            // department of the selected position by then.
-            this.setSibling(this.titleFieldName, employee ? employee.title || "" : "");
-            this.setSibling(this.departmentFieldName, employee ? employee.department || "" : "");
             this.setSibling(this.emailFieldName, employee ? employee.email : "");
         },
 
@@ -330,7 +376,7 @@
             this.$input.typeahead("val", label);
             var model = this.model();
             if (model) {
-                model.value = label;
+                setValue(model, label);
             }
             this.setExpanded(false);
         },
@@ -424,7 +470,7 @@
         });
     }
 
-    window.YukonEmployeeLookup = { highlight: highlight, initAll: initAll };
+    window.YukonEmployeeLookup = { highlight: highlight, initAll: initAll, namePrefix: namePrefix };
 
     // The form model must exist before the lookup can read or write fields.
     function connect(bridge) {
