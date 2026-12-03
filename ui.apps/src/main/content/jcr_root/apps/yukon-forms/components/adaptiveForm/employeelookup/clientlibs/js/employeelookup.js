@@ -228,6 +228,12 @@
                 "aria-expanded": "false",
                 "aria-controls": this.listboxId
             });
+            // The prompt under the input (the field's short description) is read with the field.
+            var promptId = this.$root.closest(".guideFieldNode").children(".guideFieldDescription.short").attr("id");
+            var describedBy = (this.$input.attr("aria-describedby") || "").split(/\s+/).filter(Boolean);
+            if (promptId && describedBy.indexOf(promptId) < 0) {
+                this.$input.attr("aria-describedby", [promptId].concat(describedBy).join(" "));
+            }
             this.$live = $("<span class='employee-lookup__sr-only' aria-live='polite' aria-atomic='true'></span>")
                 .appendTo(this.$root);
 

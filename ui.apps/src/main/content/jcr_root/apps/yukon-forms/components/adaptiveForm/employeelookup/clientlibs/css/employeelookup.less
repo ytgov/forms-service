@@ -91,3 +91,18 @@
         border: 0;
     }
 }
+
+// Prompt under the lookup (the field's short description), as on the Employee search board:
+// a light tan box. Scoped to fields that contain the lookup, so other short descriptions are unchanged.
+@employee-lookup-prompt-bg: #f8f1dc;
+.guideFieldNode:has(.employee-lookup) > .guideFieldDescription.short {
+    background: @employee-lookup-prompt-bg;
+    border-radius: 5px;
+    color: #1a1a1a; // 15:1 on the tan background
+    margin-top: 12px;
+    padding: 12px 16px;
+
+    p {
+        margin: 0;
+    }
+}
