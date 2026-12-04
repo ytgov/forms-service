@@ -12,3 +12,4 @@ triggerPerPanelValidation.js
 panel.js
 downloadDorPreview.js
 checkDraftBeforeSubmit.js
+getFieldOptions.js
