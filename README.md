@@ -147,6 +147,13 @@ Custom functions for the Foundation adaptive form Rule Editor live in `ui.apps/.
 
 Set **one** category there, normally `yukon-forms.custom`. Server-side validation loads only a single client library: it treats a comma-separated list as one (non-existent) category name, and it doesn't load dependencies. Custom functions used by validation rules then don't exist on the server, and valid submissions are rejected. The browser still gets `yukon-forms.utils` and `yukon-forms.typeahead`, because `yukon-forms.custom` declares them as dependencies.
 
+### Building UP activity type choices
+
+`getActivityTypeOptions(category)` returns the Activity type choices for a Building UP activity category, as `"value=label"` strings. On the form, one Activity type radio bound to `activities/type` holds all choices, and a visual rule sets its options: "Set Options of activityType to **Function Output** → Get activity type options (activityCategory)". A single bound radio keeps each activity's type when a draft is resumed; unbound fields inside a repeatable panel are saved once for all entries, so the last entry's value would overwrite the others.
+
+- The function shows in the "Set Options of" picker only while its JSDoc has an untyped `@param {*}` and no typed `@return`. The picker list loads as you scroll.
+- AEM ignores an options list with fewer than 2 items, so "Labour market information" (only "Research") can't use it. The form hides the bound radio for that category, sets it to "Research" with a Set Value rule, and shows a separate unbound one-option "Research" radio instead. The review summary skips hidden and disabled fields, and Foundation forms ignore a field's read-only setting, so that one-option radio is what users and the review step see.
+
 ### Download the submission PDF before submitting
 
 `downloadDorPreview(fileName, allowInvalid)` downloads the form's submission PDF (Document of Record) for the data entered so far, without submitting. Add a button to the form, typically on the last panel before Submit, with a click rule that calls the function. In the visual Rule Editor, use "When [button] is clicked" → **Function Output** → "Download submission PDF before submitting", with an optional file name; no Code Editor is needed. The generated code is e.g. `downloadDorPreview("my-application.pdf")`.
