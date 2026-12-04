@@ -100,6 +100,7 @@ Authenticated users can save a draft of a long form and reopen it on the same si
 - **`EmbeddedFormPrefillServlet`** (core): inside the embed, Adobe's form runtime requests `<embed>.af.prefilldata.json`. The servlet forwards that to the form's `guideContainer`. Without it the draft isn't restored, and on author the default POST servlet writes the query parameters onto the embed node. AEM only returns a draft to its owner.
 - **Forked Adobe script:** `customdraftsandsubmissions/clientlibs/custom/js/draftsandsubmissions.js` is a copy of Adobe's Drafts & Submissions client script (Core Forms Components 3.0.172) with our filtering and resume changes; Adobe's version isn't loaded. On a Core Forms Components or Forms add-on upgrade, diff it against upstream and retest list, open and resume.
 - **Don't use the iframe embed for this:** a page URL with `?dataRef=` makes Adobe's iframe embed template (Core Forms Components 3.0.172) return HTTP 500.
+- **Repeatable entries in accordions:** AEM always turns on layout optimization for accordions, so an item is only drawn when it gets focus. Where an accordion has **Expand all / Collapse all** buttons, `clientlib-yukon/js/panel.js` replaces AEM's header click, so it draws the item itself (`_drawAccordionItem`) before showing it. Without that, entries 2+ that exist when the form loads (restored from a draft, or a panel with a minimum of 2) open empty.
 
 ## Directory lookups (ygDirectory)
 
@@ -191,6 +192,18 @@ The Yukon form themes use the Adobe Fonts (Typekit) configuration `yg-fonts`. If
 Custom functions for the Foundation adaptive form Rule Editor live in `ui.apps/.../clientlibs/clientlib-yukon` (category `yukon-forms.custom`). They include `validatePHN`, `validateDateByDaysPassed`, `calculatePug`, `downloadDorPreview` and `previewDorInNewTab`. A form uses them by listing the category in its container's **Client Library Category** (`clientLibRef`).
 
 Set **one** category there, normally `yukon-forms.custom`. Server-side validation loads only a single client library: it treats a comma-separated list as one (non-existent) category name, and it doesn't load dependencies. Custom functions used by validation rules then don't exist on the server, and valid submissions are rejected. The browser still gets `yukon-forms.utils` and `yukon-forms.typeahead`, because `yukon-forms.custom` declares them as dependencies.
+
+### Choices that depend on another field (Building UP activity type)
+
+`getFieldOptions(fieldName)` ("Get options of field") returns the choices authored on another radio button, dropdown or checkbox field, so a "Set Options of" rule can copy them. Authors keep editing the choices on that field; no code change is needed.
+
+Building UP uses it for Activity type. A single radio, `activityType`, is bound to `activities/type`. It has no choices of its own. One hidden, unbound radio per activity category holds that category's choices, e.g. `skillsDevelopmentActivityType`. One visual rule per category sets the choices: "Set Options of activityType to **Function Output** → Get options of field("skillsDevelopmentActivityType") When activityCategory is equal to Skills development". The French form does the same, with French labels on its hidden radios.
+
+A single bound radio keeps each activity's type when a draft is resumed. Unbound fields inside a repeatable panel are saved once for all entries, so the last entry's value would overwrite the others. Binding several radios to the same field doesn't work either: the last one wins.
+
+- The function shows in the "Set Options of" picker only while its JSDoc has an untyped `@param {*}` and no typed `@return`. The picker list loads as you scroll.
+- Type the field name as text. A field picked as the argument passes its value, not its name.
+- AEM ignores an options list with fewer than 2 items, so "Labour market information" (only "Research") can't use it. The form hides the bound radio for that category, sets it to "Research" with a Set Value rule, and shows a separate unbound one-option "Research" radio instead. The review summary skips hidden and disabled fields, and Foundation forms ignore a field's read-only setting, so that one-option radio is what users and the review step see.
 
 ### Download the submission PDF before submitting
 
