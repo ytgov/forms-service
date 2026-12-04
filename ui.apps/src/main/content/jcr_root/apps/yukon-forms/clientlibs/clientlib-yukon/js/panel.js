@@ -1,4 +1,63 @@
-function setAccordion(accordionEl, expand) {
+/*
+ * In an accordion with "Enable layout optimization", AEM draws an item's fields only when the item gets focus.
+ * AEM's own header click does that, but the handlers below replace it with a CSS toggle, so an entry that
+ * existed when the form loaded (restored from a draft, or required by a minimum of 2+) opened as an empty shell.
+ * Draws the item with setFocus before it's shown. setFocus also collapses the other items and moves focus into
+ * the item, so their open/closed state is put back, and focus returns to what the user clicked.
+ */
+function _drawAccordionItem(panel, activator) {
+  var gb = window.guideBridge;
+  var toggle = panel.querySelector('[data-guide-toggle="accordion-tab"]');
+  var id = toggle && toggle.getAttribute('data-guide-id');
+  if (!gb || !id) return;
+
+  var node;
+  gb.visit(function (n) { if (n.id === id) node = n; });
+  var drawn = !node || (node.items || []).every(function (child) {
+    // A plain "guideNode" child never gets an element.
+    return child.className === 'guideNode' || document.getElementById(child.id);
+  });
+  if (drawn) return;
+
+  var items = Array.prototype.slice.call(panel.parentElement.querySelectorAll(':scope > [data-guide-parent-id]'));
+  var saved = items.map(function (item) {
+    var btn = item.querySelector('[aria-expanded]');
+    var content = item.querySelector('.afAccordionPanel');
+    return {
+      active: item.classList.contains('active'),
+      expanded: btn && btn.getAttribute('aria-expanded'),
+      pressed: btn && btn.getAttribute('aria-pressed'),
+      display: content ? content.style.display : null
+    };
+  });
+  var scrollX = window.scrollX, scrollY = window.scrollY;
+
+  gb.setFocus(node.somExpression);
+
+  items.forEach(function (item, i) {
+    var btn = item.querySelector('[aria-expanded]');
+    var content = item.querySelector('.afAccordionPanel');
+    item.classList.toggle('active', saved[i].active);
+    if (btn) {
+      if (saved[i].expanded !== null) btn.setAttribute('aria-expanded', saved[i].expanded);
+      if (saved[i].pressed !== null) btn.setAttribute('aria-pressed', saved[i].pressed);
+    }
+    if (content) content.style.display = saved[i].display;
+  });
+
+  // setFocus focuses a field a moment later (under 100 ms).
+  // shortcut: a user who clicks into the drawn item within 300 ms gets focus moved back, upgrade if reported.
+  if (activator) {
+    setTimeout(function () {
+      if (panel.contains(document.activeElement)) {
+        activator.focus({ preventScroll: true });
+        window.scrollTo(scrollX, scrollY);
+      }
+    }, 300);
+  }
+}
+
+function setAccordion(accordionEl, expand, activator) {
   // Get all child panels
   var panels = accordionEl.querySelectorAll(':scope > [data-guide-parent-id]');
 
@@ -7,6 +66,7 @@ function setAccordion(accordionEl, expand) {
     var content = panel.querySelector('.afAccordionPanel');
 
     if (expand) {
+      _drawAccordionItem(panel, activator);
       panel.classList.add('active');
       if (btn) {
         btn.setAttribute('aria-expanded', 'true');
@@ -59,6 +119,7 @@ function _openCloseAccordionElement(e) {
     }
     if (content) content.style.display = 'none';
   } else {
+    _drawAccordionItem(panel, toggle);
     panel.classList.add('active');
     if (btn) {
       btn.setAttribute('aria-expanded', 'true');
@@ -118,7 +179,7 @@ if (typeof document !== 'undefined') {
     while (sibling) {
       var accordion = sibling.querySelector('.accordion-navigators');
       if (accordion) {
-        setAccordion(accordion, expand);
+        setAccordion(accordion, expand, e.target.closest('button') || clicked);
         return;
       }
       sibling = sibling.nextElementSibling;

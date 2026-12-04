@@ -100,6 +100,7 @@ Authenticated users can save a draft of a long form and reopen it on the same si
 - **`EmbeddedFormPrefillServlet`** (core): inside the embed, Adobe's form runtime requests `<embed>.af.prefilldata.json`. The servlet forwards that to the form's `guideContainer`. Without it the draft isn't restored, and on author the default POST servlet writes the query parameters onto the embed node. AEM only returns a draft to its owner.
 - **Forked Adobe script:** `customdraftsandsubmissions/clientlibs/custom/js/draftsandsubmissions.js` is a copy of Adobe's Drafts & Submissions client script (Core Forms Components 3.0.172) with our filtering and resume changes; Adobe's version isn't loaded. On a Core Forms Components or Forms add-on upgrade, diff it against upstream and retest list, open and resume.
 - **Don't use the iframe embed for this:** a page URL with `?dataRef=` makes Adobe's iframe embed template (Core Forms Components 3.0.172) return HTTP 500.
+- **Repeatable entries in accordions:** AEM always turns on layout optimization for accordions, so an item is only drawn when it gets focus. Where an accordion has **Expand all / Collapse all** buttons, `clientlib-yukon/js/panel.js` replaces AEM's header click, so it draws the item itself (`_drawAccordionItem`) before showing it. Without that, entries 2+ that exist when the form loads (restored from a draft, or a panel with a minimum of 2) open empty.
 
 ## Local AEM Forms setup
 
