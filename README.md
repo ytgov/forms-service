@@ -147,11 +147,16 @@ Custom functions for the Foundation adaptive form Rule Editor live in `ui.apps/.
 
 Set **one** category there, normally `yukon-forms.custom`. Server-side validation loads only a single client library: it treats a comma-separated list as one (non-existent) category name, and it doesn't load dependencies. Custom functions used by validation rules then don't exist on the server, and valid submissions are rejected. The browser still gets `yukon-forms.utils` and `yukon-forms.typeahead`, because `yukon-forms.custom` declares them as dependencies.
 
-### Building UP activity type choices
+### Choices that depend on another field (Building UP activity type)
 
-`getActivityTypeOptions(category)` returns the Activity type choices for a Building UP activity category, as `"value=label"` strings. The French form uses `getActivityTypeOptionsFr(category)` ("Get activity type options (French)"): same English values, so submissions match, with French labels. On the form, one Activity type radio bound to `activities/type` holds all choices, and a visual rule sets its options: "Set Options of activityType to **Function Output** → Get activity type options (activityCategory)". A single bound radio keeps each activity's type when a draft is resumed; unbound fields inside a repeatable panel are saved once for all entries, so the last entry's value would overwrite the others.
+`getFieldOptions(fieldName)` ("Get options of field") returns the choices authored on another radio button, dropdown or checkbox field, so a "Set Options of" rule can copy them. Authors keep editing the choices on that field; no code change is needed.
+
+Building UP uses it for Activity type. A single radio, `activityType`, is bound to `activities/type`. It has no choices of its own. One hidden, unbound radio per activity category holds that category's choices, e.g. `skillsDevelopmentActivityType`. One visual rule per category sets the choices: "Set Options of activityType to **Function Output** → Get options of field("skillsDevelopmentActivityType") When activityCategory is equal to Skills development". The French form does the same, with French labels on its hidden radios.
+
+A single bound radio keeps each activity's type when a draft is resumed. Unbound fields inside a repeatable panel are saved once for all entries, so the last entry's value would overwrite the others. Binding several radios to the same field doesn't work either: the last one wins.
 
 - The function shows in the "Set Options of" picker only while its JSDoc has an untyped `@param {*}` and no typed `@return`. The picker list loads as you scroll.
+- Type the field name as text. A field picked as the argument passes its value, not its name.
 - AEM ignores an options list with fewer than 2 items, so "Labour market information" (only "Research") can't use it. The form hides the bound radio for that category, sets it to "Research" with a Set Value rule, and shows a separate unbound one-option "Research" radio instead. The review summary skips hidden and disabled fields, and Foundation forms ignore a field's read-only setting, so that one-option radio is what users and the review step see.
 
 ### Download the submission PDF before submitting
