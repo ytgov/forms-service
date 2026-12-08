@@ -1,0 +1,38 @@
+// WEBPLAN-194: "Confirmation" step under the step list, and the completed steps on the confirmation form.
+// Padding and font match the AEM step items (the link inside each li): 16px 4px 16px 32px after a 6px left
+// border, 14px/21px. Neither list can be clicked or focused.
+
+@yg-next-step-color: #6b6b6b;      // 5.3:1 on white
+@yg-done-step-background: #e6e7e8; // the theme's visited step
+@yg-done-step-color: #244c5a;      // 7.9:1 on @yg-done-step-background
+
+.guide-tab-stamp-list {
+    .yg-next-step,
+    .yg-done-steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+
+        li {
+            display: block;
+            font-size: 14px;
+            line-height: 21px;
+            padding: 16px 4px 16px 32px;
+            cursor: default;
+            pointer-events: none;
+        }
+    }
+
+    .yg-next-step li {
+        border-left: 6px solid transparent;
+        color: @yg-next-step-color;
+    }
+
+    .yg-done-steps li {
+        background: @yg-done-step-background;
+        border-left: 3px solid @yg-done-step-color;
+        color: @yg-done-step-color;
+        margin-bottom: 2px;
+        padding-left: 35px; // 3px border + 35px = the 38px text indent of the AEM items
+    }
+}
