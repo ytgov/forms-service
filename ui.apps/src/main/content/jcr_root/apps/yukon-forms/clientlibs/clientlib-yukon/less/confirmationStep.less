@@ -21,6 +21,20 @@
             cursor: default;
             pointer-events: none;
         }
+
+        // Screen-reader text ("(completed)", "(after you submit)"). AEM's theme also defines .sr-only;
+        // this copy keeps the text hidden if that one ever goes away.
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
     }
 
     .yg-next-step li {
