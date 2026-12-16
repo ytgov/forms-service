@@ -1,6 +1,7 @@
 package ca.yukon.aem.core.filters;
 
 import ca.yukon.aem.core.models.CustomGuideFileUpload;
+import ca.yukon.aem.core.utils.FormLanguage;
 import com.adobe.aemds.guide.common.GuideError;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
@@ -43,6 +44,7 @@ class FileUploadTotalSizeFilterTest {
     private final FileUploadTotalSizeFilter filter = new FileUploadTotalSizeFilter();
     private final Map<String, RequestParameter[]> parameters = new HashMap<>();
     private String referer;
+    private String language;
 
     @BeforeEach
     void setUp() {
@@ -161,6 +163,15 @@ class FileUploadTotalSizeFilterTest {
         assertTrue(errors.get(0).getErrorMessage().startsWith("Les fichiers joints ici totalisent"));
     }
 
+    @Test
+    void separatorOnlyLanguageParameter_stillChecked() {
+        language = "-";
+        filePart("upload/one.pdf", "one.pdf", 3 * MB);
+        List<GuideError> errors = FileUploadTotalSizeFilter.check(request("{\"" + SOM + "\":\"upload/one.pdf\"}"));
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).getErrorMessage().startsWith("The files attached here total"));
+    }
+
     private void filePart(String key, String fileName, long size) {
         RequestParameter part = mock(RequestParameter.class);
         when(part.isFormField()).thenReturn(false);
@@ -194,6 +205,7 @@ class FileUploadTotalSizeFilterTest {
         when(request.getResourceResolver()).thenReturn(context.resourceResolver());
         when(request.getRequestURI()).thenReturn(CONTAINER + ".af.submit.jsp");
         when(request.getHeader("Referer")).thenReturn(referer);
+        when(request.getParameter(FormLanguage.LANGUAGE_PARAMETER)).thenReturn(language);
         when(request.getParameter(FileUploadTotalSizeFilter.FILE_ATTACHMENT_MAP)).thenReturn(fileAttachmentMap);
         RequestParameterMap map = mock(RequestParameterMap.class);
         when(map.get(any())).thenAnswer(invocation -> parameters.get((String) invocation.getArgument(0)));

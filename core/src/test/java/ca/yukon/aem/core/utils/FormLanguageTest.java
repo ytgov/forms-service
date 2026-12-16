@@ -90,6 +90,19 @@ class FormLanguageTest {
     }
 
     @Test
+    void separatorOnlyCodesAreNotFrench() {
+        for (String code : new String[] {"-", "_", "--", "-_", "", "-fr"}) {
+            assertFalse(FormLanguage.isFrenchCode(code), code);
+        }
+        viewing(SITE + "/fr/apply.html");
+        context.request().setParameterMap(Collections.singletonMap("afAcceptLang", "-"));
+        assertFalse(FormLanguage.isFrench(context.request()));
+        context.request().setParameterMap(Collections.emptyMap());
+        context.requestPathInfo().setSelectorString("-");
+        assertTrue(FormLanguage.isFrench(context.request()));
+    }
+
+    @Test
     void helpers() {
         assertEquals("fr", FormLanguage.languageFolder("/content/yukon-forms/ca/fr/apply"));
         assertEquals("en_ca", FormLanguage.languageFolder("/content/site/en_ca/french-pages"));

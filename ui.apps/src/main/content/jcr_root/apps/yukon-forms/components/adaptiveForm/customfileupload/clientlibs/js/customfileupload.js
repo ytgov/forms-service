@@ -100,8 +100,7 @@
               + "?dataRef=" + encodeURIComponent("service://FP/draft/" + draftId);
       draftSizeRequests[draftId] = Promise.resolve($.ajax({ url: url, type: "POST", dataType: "json", timeout: 15000 }))
         .then(function (response) {
-          var match = /<yfFileSizes>([\s\S]*?)<\/yfFileSizes>/.exec((response && response.data) || "");
-          return match ? JSON.parse($("<textarea>").html(match[1]).val()) || {} : {};
+          return sizesInDraftData(response && response.data);
         })
         .catch(function (e) {
           console.warn(LOG + "Couldn't read the file sizes saved with the draft.", e);
@@ -109,6 +108,31 @@
         });
     }
     return draftSizeRequests[draftId];
+  }
+
+  /**
+   * The sizes saved in a draft's data. Forms bound to a Form Data Model or JSON schema keep the data as JSON
+   * ({"afData":{"afSubmissionInfo":{"yfFileSizes":"..."}}}); other forms keep it as XML (<yfFileSizes>...).
+   */
+  function sizesInDraftData(data) {
+    var value = null;
+    if (data && typeof data === "object") {
+      value = submissionInfoSizes(data);
+    } else if (typeof data === "string" && /^\s*\{/.test(data)) {
+      value = submissionInfoSizes(JSON.parse(data));
+    } else if (typeof data === "string") {
+      var match = /<yfFileSizes>([\s\S]*?)<\/yfFileSizes>/.exec(data);
+      value = match ? $("<textarea>").html(match[1]).val() : null;
+    }
+    if (typeof value === "string") {
+      value = JSON.parse(value);
+    }
+    return value && typeof value === "object" ? value : {};
+  }
+
+  function submissionInfoSizes(json) {
+    var info = json && json.afData && json.afData.afSubmissionInfo;
+    return info ? info[SIZES_KEY] : null;
   }
 
   /** Records a field's sizes for the next draft save. */

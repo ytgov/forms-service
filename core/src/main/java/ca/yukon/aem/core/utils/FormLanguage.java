@@ -122,7 +122,11 @@ public final class FormLanguage {
         return FRENCH.equals(languageOf(language));
     }
 
+    /**
+     * The language part of a code: {@code fr_CA} -> {@code fr}. The -1 limit keeps empty parts, so a code that is
+     * only separators (e.g. {@code -}) gives an empty language instead of throwing.
+     */
     private static String languageOf(String code) {
-        return code == null ? null : code.split("[-_]")[0].toLowerCase(Locale.ROOT);
+        return code == null ? null : code.split("[-_]", -1)[0].toLowerCase(Locale.ROOT);
     }
 }
