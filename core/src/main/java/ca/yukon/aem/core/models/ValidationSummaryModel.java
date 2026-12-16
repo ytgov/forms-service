@@ -1,10 +1,10 @@
 package ca.yukon.aem.core.models;
 
+import ca.yukon.aem.core.utils.FormLanguage;
 import com.adobe.cq.export.json.ExporterConstants;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.sling.api.SlingHttpServletRequest;
-import org.apache.sling.api.resource.Resource;
 import org.apache.sling.models.annotations.DefaultInjectionStrategy;
 import org.apache.sling.models.annotations.Exporter;
 import org.apache.sling.models.annotations.Model;
@@ -15,7 +15,6 @@ import javax.annotation.PostConstruct;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 @Model(
     adaptables = SlingHttpServletRequest.class,
@@ -27,8 +26,6 @@ public class ValidationSummaryModel {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    static final String LANGUAGE_PARAMETER = "afAcceptLang";
-    static final String FRENCH = "fr";
 
     static final String DEFAULT_BADGE_TEXT = "New: error summary";
     static final String DEFAULT_TITLE_TEXT = "There’s a problem";
@@ -110,40 +107,9 @@ public class ValidationSummaryModel {
         return orDefault(introTextOne, french ? DEFAULT_INTRO_TEXT_ONE_FR : DEFAULT_INTRO_TEXT_ONE);
     }
 
-    /**
-     * Whether the form is shown in French, going by the {@code afAcceptLang} parameter
-     * (e.g. {@code ?afAcceptLang=fr}), a selector (e.g. {@code form.fr.html}), then
-     * {@code jcr:language} on the form page. Regional variants such as {@code fr-CA} count.
-     */
+    /** Whether the form is shown in French: see {@link FormLanguage}. The form's own language is ignored. */
     private boolean isFrench() {
-        if (request == null) {
-            return false;
-        }
-        String parameter = request.getParameter(LANGUAGE_PARAMETER);
-        if (parameter != null && !parameter.isEmpty()) {
-            return isFrench(parameter);
-        }
-        for (String selector : request.getRequestPathInfo().getSelectors()) {
-            if (isFrench(selector)) {
-                return true;
-            }
-        }
-        Resource formContent = formContent(request.getResource());
-        return formContent != null && isFrench(formContent.getValueMap().get("jcr:language", String.class));
-    }
-
-    /** The jcr:content of the form page containing {@code resource}, or {@code null}. */
-    private static Resource formContent(Resource resource) {
-        Resource current = resource;
-        while (current != null && !"jcr:content".equals(current.getName())) {
-            current = current.getParent();
-        }
-        return current;
-    }
-
-    private static boolean isFrench(String language) {
-        return language != null
-            && FRENCH.equals(language.split("[-_]")[0].toLowerCase(Locale.ROOT));
+        return FormLanguage.isFrench(request);
     }
 
     private static String orDefault(String value, String defaultValue) {

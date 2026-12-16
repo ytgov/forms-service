@@ -1,14 +1,12 @@
 package ca.yukon.aem.core.models;
 
+import ca.yukon.aem.core.utils.FormLanguage;
 import com.adobe.aemds.guide.common.GuideFileUpload;
 import org.apache.sling.api.SlingHttpServletRequest;
-import org.apache.sling.api.resource.Resource;
-
-import java.util.Locale;
 
 /**
  * Bean for the File Attachment (Custom) component. Besides the file name pattern, it gives the
- * widget its authorable messages, falling back to a default in the form's language when a message
+ * widget its authorable messages, falling back to a default in the page's language when a message
  * is left blank.
  *
  * <p>Message placeholders: {@code {fileName}}, {@code {size}}, {@code {maxSize}}, {@code {maxTotal}}
@@ -21,7 +19,6 @@ public class CustomGuideFileUpload extends GuideFileUpload {
     /** Property holding the Maximum total size in MB. */
     public static final String MAX_TOTAL_SIZE = "maxTotalSize";
 
-    static final String LANGUAGE_PARAMETER = "afAcceptLang";
     static final String ENGLISH = "en";
     static final String FRENCH = "fr";
 
@@ -133,44 +130,15 @@ public class CustomGuideFileUpload extends GuideFileUpload {
         return isFrench() ? french : english;
     }
 
-    /**
-     * Whether the form is shown in French. Same rules as the validation summary: the
-     * {@code afAcceptLang} parameter, then a selector (e.g. {@code form.fr.html}), then
-     * {@code jcr:language} on the form page. Regional variants such as {@code fr-CA} count.
-     */
+    /** Whether the form is shown in French: see {@link FormLanguage}. The form's own language is ignored. */
     private boolean isFrench() {
         if (french == null) {
-            french = detectFrench(this.slingRequest, this.resource);
+            french = detectFrench(this.slingRequest);
         }
         return french;
     }
 
-    public static boolean detectFrench(SlingHttpServletRequest request, Resource resource) {
-        if (request != null) {
-            String parameter = request.getParameter(LANGUAGE_PARAMETER);
-            if (parameter != null && !parameter.isEmpty()) {
-                return isFrench(parameter);
-            }
-            for (String selector : request.getRequestPathInfo().getSelectors()) {
-                if (isFrench(selector)) {
-                    return true;
-                }
-            }
-        }
-        Resource formContent = formContent(resource != null ? resource : request != null ? request.getResource() : null);
-        return formContent != null && isFrench(formContent.getValueMap().get("jcr:language", String.class));
-    }
-
-    /** The jcr:content of the form page containing {@code resource}, or {@code null}. */
-    private static Resource formContent(Resource resource) {
-        Resource current = resource;
-        while (current != null && !"jcr:content".equals(current.getName())) {
-            current = current.getParent();
-        }
-        return current;
-    }
-
-    private static boolean isFrench(String language) {
-        return language != null && FRENCH.equals(language.split("[-_]")[0].toLowerCase(Locale.ROOT));
+    public static boolean detectFrench(SlingHttpServletRequest request) {
+        return FormLanguage.isFrench(request);
     }
 }

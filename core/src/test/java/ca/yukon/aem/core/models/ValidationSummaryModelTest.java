@@ -70,25 +70,37 @@ class ValidationSummaryModelTest {
     }
 
     @Test
-    void testTexts_frenchFormLanguage_returnFrenchDefaults() {
-        context.create().resource(FORM_CONTENT, "jcr:language", "fr");
+    void testTexts_frenchPage_returnFrenchDefaults() {
+        onFrenchPage();
         assertFrenchDefaults(model());
     }
 
     @Test
-    void testTexts_englishParameterOnFrenchForm_returnEnglishDefaults() {
+    void testTexts_frenchFormLanguage_ignored() {
         context.create().resource(FORM_CONTENT, "jcr:language", "fr");
+        context.request().setPathInfo("/content/forms/af/test-form.html");
+        assertEquals("There\u2019s a problem", model().getTitleText());
+    }
+
+    @Test
+    void testTexts_englishParameterOnFrenchPage_returnEnglishDefaults() {
+        onFrenchPage();
         context.request().setParameterMap(Collections.singletonMap("afAcceptLang", "en"));
         assertEquals("There\u2019s a problem", model().getTitleText());
     }
 
     @Test
-    void testTexts_frenchFormWithAuthoredText_returnAuthoredText() {
-        context.create().resource(FORM_CONTENT, "jcr:language", "fr");
+    void testTexts_frenchPageWithAuthoredText_returnAuthoredText() {
+        onFrenchPage();
         assertEquals("Erreurs", model("titleText", "Erreurs").getTitleText());
     }
 
     private static final String FORM_CONTENT = "/content/forms/af/test-form/jcr:content";
+
+    private void onFrenchPage() {
+        context.create().resource("/content/yukon-forms/ca/fr/apply/jcr:content", "jcr:language", "fr_ca");
+        context.request().setPathInfo("/content/yukon-forms/ca/fr/apply.html");
+    }
 
     private void assertFrenchDefaults(ValidationSummaryModel model) {
         assertEquals("Il y a un probl\u00e8me", model.getTitleText());

@@ -129,7 +129,7 @@ public class FileUploadTotalSizeFilter implements Filter {
             return Collections.emptyList();
         }
         Resource container = request.getResource();
-        boolean french = CustomGuideFileUpload.detectFrench(request, container);
+        boolean french = CustomGuideFileUpload.detectFrench(request);
         List<GuideError> errors = new ArrayList<>();
         for (Map.Entry<String, List<String>> entry : attachments.entrySet()) {
             String som = entry.getKey();

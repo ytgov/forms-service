@@ -68,7 +68,63 @@
     }
   }
 
-  // ── Draft resume: a restored attachment has a URL but no File, so read its size from the server ──
+  // ── Draft resume: a restored attachment has a URL but no File, so its size comes from the draft ──
+  // On save, each field's sizes go into the draft as afSubmissionInfo "yfFileSizes" ({ field: { name: bytes } }).
+  // AEM saves that in the draft's data but doesn't load it back, so on resume it's read from the draft's
+  // data with the same request the form runtime makes to load a draft (see checkDraftBeforeSubmit.js).
+  // The attachment URLs point to Azure storage, which the browser can't read sizes from without CORS.
+  var SIZES_KEY = "yfFileSizes";
+  var savedSizes = {};         // what goes into the next save, by field key
+  var draftSizeRequests = {};  // by draft id
+
+  function draftIdOnPage() {
+    var id = window.guideBridge && window.guideBridge.customContextProperty("draftId");
+    if (id) {
+      return id;
+    }
+    var match = /[?&]dataRef=service(?::|%3A)(?:\/|%2F){2}FP(?:\/|%2F)draft(?:\/|%2F)([^&#]+)/i.exec(window.location.search);
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+
+  /** Resolves to the sizes saved with the resumed draft ({ field: { name: bytes } }), or {}. */
+  function draftSizes() {
+    var draftId = draftIdOnPage(),
+        guideBridge = window.guideBridge;
+    if (!draftId || !guideBridge || typeof guideBridge._getGuidePathUrl !== "function") {
+      return Promise.resolve({});
+    }
+    if (!draftSizeRequests[draftId]) {
+      var container = guideBridge.userConfig && guideBridge.userConfig.submitConfig
+              && guideBridge.userConfig.submitConfig.aemFormComponentPath,
+          url = guideBridge._getGuidePathUrl(".af.prefilldata.json", container || undefined)
+              + "?dataRef=" + encodeURIComponent("service://FP/draft/" + draftId);
+      draftSizeRequests[draftId] = Promise.resolve($.ajax({ url: url, type: "POST", dataType: "json", timeout: 15000 }))
+        .then(function (response) {
+          var match = /<yfFileSizes>([\s\S]*?)<\/yfFileSizes>/.exec((response && response.data) || "");
+          return match ? JSON.parse($("<textarea>").html(match[1]).val()) || {} : {};
+        })
+        .catch(function (e) {
+          console.warn(LOG + "Couldn't read the file sizes saved with the draft.", e);
+          return {};
+        });
+    }
+    return draftSizeRequests[draftId];
+  }
+
+  /** Records a field's sizes for the next draft save. */
+  function rememberSizes(fieldKey, fieldSizes) {
+    savedSizes[fieldKey] = fieldSizes;
+    try {
+      if (window.guideBridge && typeof window.guideBridge.afSubmissionInfo === "function") {
+        window.guideBridge.afSubmissionInfo(SIZES_KEY, JSON.stringify(savedSizes));
+      }
+    } catch (e) {
+      console.warn(LOG + "Couldn't keep the file sizes for the draft.", e);
+    }
+  }
+
+  // Fallback when the draft has no saved sizes (saved before this change): a 1-byte request to the file.
+  // Works only where the browser may read the response (same origin, or storage with CORS).
   var sizeRequests = {};
 
   function attachmentUrl(widget, fileUrl) {
@@ -139,7 +195,8 @@
         originalDescribedBy = $button.attr("aria-describedby") || "",
         $messages = $("<div class='yf-fu-messages'></div>"),
         $total = $("<div class='yf-fu-total'></div>").attr("hidden", "hidden"),
-        sizes = {};          // raw bytes by file name and by attachment URL
+        sizes = {},          // raw bytes by file name and by attachment URL
+        fieldKey = String($input.attr("id") || "").replace(/_+widget$/, ""); // key in the saved sizes
     var pendingSize = null;  // size of the file handleChange is adding right now
 
     // Box order (wireframe): button, file list, total row, then messages.
@@ -225,14 +282,20 @@
       var $rows = $list.children("li.guide-fu-fileItem"),
           total = 0,
           known = true;
+      var fieldSizes = {};
       $rows.each(function () {
         var bytes = $(this).attr("data-yf-size");
         if (bytes === undefined || bytes === "") {
           known = false;
         } else {
           total += Number(bytes);
+          fieldSizes[$.trim($(this).find(".guide-fu-fileName").text())] = Number(bytes);
         }
       });
+      // While a restored size is still loading, keep what was saved so a save now doesn't lose it.
+      if (known || !savedSizes[fieldKey]) {
+        rememberSizes(fieldKey, fieldSizes);
+      }
       // Hidden with no files, and while a restored file's size is still unknown, so it's never wrong.
       if (!$rows.length || !known) {
         $total.attr("hidden", "hidden").text("");
@@ -284,9 +347,17 @@
 
     // ── Row: name, size, then AEM's close button ──
     widget.fileItem = function (fileName, comment, fileUrl) {
-      var $row = proto.fileItem.call(this, fileName, comment, fileUrl),
-          name = displayName(fileName),
-          bytes = pendingSize !== null ? pendingSize
+      var $row = proto.fileItem.call(this, fileName, comment, fileUrl);
+      addRowSize($row, displayName(fileName), fileUrl);
+      return $row;
+    };
+
+    /**
+     * Adds the size label to a row. A restored file (fileUrl is a link) gets its size from the draft,
+     * else from a 1-byte request to the link; its label stays empty until then.
+     */
+    function addRowSize($row, name, fileUrl) {
+      var bytes = pendingSize !== null ? pendingSize
               : (fileUrl && sizes.hasOwnProperty(fileUrl)) ? sizes[fileUrl]
               : sizes.hasOwnProperty(name) ? sizes[name] : null,
           $size = $("<span class='yf-fu-fileSize'></span>");
@@ -294,19 +365,24 @@
       if (bytes !== null) {
         $row.attr("data-yf-size", bytes);
         $size.text(sizeText(bytes, language));
-      } else if (fileUrl && fileUrl.indexOf("/") !== -1) {
-        fetchAttachmentSize(this, fileUrl).then(function (fetched) {
-          if (fetched !== null) {
-            sizes[fileUrl] = fetched;
-            sizes[name] = fetched;
-            if ($.contains(document, $row[0])) {
-              setRowSize($row, fetched);
-            }
-          }
-        });
+        return;
       }
-      return $row;
-    };
+      if (!fileUrl || fileUrl.indexOf("/") === -1) {
+        return;
+      }
+      draftSizes().then(function (saved) {
+        var fromDraft = saved[fieldKey] && Number(saved[fieldKey][name]);
+        return fromDraft >= 0 && saved[fieldKey].hasOwnProperty(name) ? fromDraft : fetchAttachmentSize(widget, fileUrl);
+      }).then(function (found) {
+        if (found !== null && found !== undefined) {
+          sizes[fileUrl] = found;
+          sizes[name] = found;
+          if ($.contains(document, $row[0])) {
+            setRowSize($row, found);
+          }
+        }
+      });
+    }
 
     // ── Remove: clear messages, then AEM's handler ──
     // AEM finds the file to remove from the element just before the close button ($(target).prev()),
@@ -402,6 +478,16 @@
     if (window.MutationObserver) {
       new MutationObserver(updateTotal).observe($list[0], { childList: true });
     }
+
+    // On resume, AEM draws the restored rows while the form loads, before this patch runs: give them
+    // their size label now. AEM keeps each restored file's link in the name's data-key.
+    $list.children("li.guide-fu-fileItem").each(function () {
+      var $row = $(this),
+          $name = $row.find(".guide-fu-fileName");
+      if (!$row.find(".yf-fu-fileSize").length && $name.length) {
+        addRowSize($row, $.trim($name.text()), $name.attr("data-key") || "");
+      }
+    });
     updateTotal();
   }
 
