@@ -1,6 +1,7 @@
 package ca.yukon.aem.core.filters;
 
 import ca.yukon.aem.core.models.CustomGuideFileUpload;
+import ca.yukon.aem.core.utils.FormLanguage;
 import com.adobe.aemds.guide.common.GuideError;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
@@ -42,6 +43,8 @@ class FileUploadTotalSizeFilterTest {
     private final AemContext context = new AemContext();
     private final FileUploadTotalSizeFilter filter = new FileUploadTotalSizeFilter();
     private final Map<String, RequestParameter[]> parameters = new HashMap<>();
+    private String referer;
+    private String language;
 
     @BeforeEach
     void setUp() {
@@ -151,13 +154,22 @@ class FileUploadTotalSizeFilterTest {
     }
 
     @Test
-    void frenchForm_frenchMessage() {
-        context.resourceResolver().getResource(FORM + "/jcr:content").adaptTo(org.apache.sling.api.resource.ModifiableValueMap.class)
-                .put("jcr:language", "fr");
+    void frenchPage_frenchMessage() {
+        context.create().resource("/content/yukon-forms/ca/fr/apply/jcr:content", "jcr:language", "fr_ca");
+        referer = "https://forms.yukon.ca/content/yukon-forms/ca/fr/apply.html";
         filePart("upload/one.pdf", "one.pdf", 3 * MB);
         List<GuideError> errors = FileUploadTotalSizeFilter.check(request("{\"" + SOM + "\":\"upload/one.pdf\"}"));
         assertEquals(1, errors.size());
         assertTrue(errors.get(0).getErrorMessage().startsWith("Les fichiers joints ici totalisent"));
+    }
+
+    @Test
+    void separatorOnlyLanguageParameter_stillChecked() {
+        language = "-";
+        filePart("upload/one.pdf", "one.pdf", 3 * MB);
+        List<GuideError> errors = FileUploadTotalSizeFilter.check(request("{\"" + SOM + "\":\"upload/one.pdf\"}"));
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).getErrorMessage().startsWith("The files attached here total"));
     }
 
     private void filePart(String key, String fileName, long size) {
@@ -190,6 +202,10 @@ class FileUploadTotalSizeFilterTest {
         when(request.getRequestPathInfo()).thenReturn(pathInfo);
         when(request.getMethod()).thenReturn("POST");
         when(request.getResource()).thenReturn(context.resourceResolver().getResource(CONTAINER));
+        when(request.getResourceResolver()).thenReturn(context.resourceResolver());
+        when(request.getRequestURI()).thenReturn(CONTAINER + ".af.submit.jsp");
+        when(request.getHeader("Referer")).thenReturn(referer);
+        when(request.getParameter(FormLanguage.LANGUAGE_PARAMETER)).thenReturn(language);
         when(request.getParameter(FileUploadTotalSizeFilter.FILE_ATTACHMENT_MAP)).thenReturn(fileAttachmentMap);
         RequestParameterMap map = mock(RequestParameterMap.class);
         when(map.get(any())).thenAnswer(invocation -> parameters.get((String) invocation.getArgument(0)));

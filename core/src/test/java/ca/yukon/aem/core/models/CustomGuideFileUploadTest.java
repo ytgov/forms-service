@@ -41,14 +41,21 @@ class CustomGuideFileUploadTest {
     }
 
     @Test
-    void frenchFormUsesFrenchDefaults() {
-        context.create().resource("/content/forms/af/yukon-forms/fr-form/jcr:content", "jcr:language", "fr_CA");
-        Resource frField = context.create().resource("/content/forms/af/yukon-forms/fr-form/jcr:content/guideContainer/upload");
-        CustomGuideFileUpload field = field(frField, Collections.emptyMap());
+    void frenchPageUsesFrenchDefaults() {
+        onFrenchPage();
+        CustomGuideFileUpload field = field(Collections.emptyMap());
         assertEquals("fr", field.getLanguage());
         assertEquals("Total : {total}", field.getMsgTotal());
         assertEquals("«\u00A0{fileName}\u00A0» ({size}) n'a pas été ajouté. Choisissez un fichier de {maxSize} ou moins.",
                 field.getMsgFileTooLarge());
+    }
+
+    @Test
+    void formLanguageIsIgnored() {
+        context.create().resource("/content/forms/af/yukon-forms/fr-form/jcr:content", "jcr:language", "fr_CA");
+        Resource frField = context.create().resource("/content/forms/af/yukon-forms/fr-form/jcr:content/guideContainer/upload");
+        context.request().setPathInfo("/content/forms/af/yukon-forms/fr-form.html");
+        assertEquals("en", field(frField, Collections.emptyMap()).getLanguage());
     }
 
     @Test
@@ -75,10 +82,9 @@ class CustomGuideFileUploadTest {
     void totalTooLargeDefaultsInBothLanguages() {
         assertEquals("\"{fileName}\" ({size}) wasn't added. Remove a file or choose a smaller one so the total is "
                 + "{maxTotal} or less.", field(Collections.emptyMap()).getMsgTotalTooLarge());
-        context.create().resource("/content/forms/af/yukon-forms/fr-form/jcr:content", "jcr:language", "fr");
-        Resource frField = context.create().resource("/content/forms/af/yukon-forms/fr-form/jcr:content/guideContainer/upload");
+        onFrenchPage();
         assertEquals("«\u00A0{fileName}\u00A0» ({size}) n'a pas été ajouté. Retirez un fichier ou choisissez-en un plus "
-                + "petit pour que le total soit de {maxTotal} ou moins.", field(frField, Collections.emptyMap()).getMsgTotalTooLarge());
+                + "petit pour que le total soit de {maxTotal} ou moins.", field(Collections.emptyMap()).getMsgTotalTooLarge());
         assertEquals("Too much: {maxTotal}",
                 field(Collections.singletonMap("msgTotalTooLarge", "Too much: {maxTotal}")).getMsgTotalTooLarge());
     }
@@ -87,10 +93,9 @@ class CustomGuideFileUploadTest {
     void duplicateFileDefaultsInBothLanguages() {
         assertEquals("\"{fileName}\" ({size}) wasn't added. A file with the same name is already attached.",
                 field(Collections.emptyMap()).getMsgDuplicateFile());
-        context.create().resource("/content/forms/af/yukon-forms/fr-form/jcr:content", "jcr:language", "fr");
-        Resource frField = context.create().resource("/content/forms/af/yukon-forms/fr-form/jcr:content/guideContainer/upload");
+        onFrenchPage();
         assertEquals("« {fileName} » ({size}) n'a pas été ajouté. Un fichier du même nom est déjà joint.",
-                field(frField, Collections.emptyMap()).getMsgDuplicateFile());
+                field(Collections.emptyMap()).getMsgDuplicateFile());
         assertEquals("Already there: {fileName}",
                 field(Collections.singletonMap("msgDuplicateFile", "Already there: {fileName}")).getMsgDuplicateFile());
     }
@@ -106,6 +111,12 @@ class CustomGuideFileUploadTest {
         assertEquals("", field(Collections.singletonMap("maxTotalSize", "0")).getMaxTotalSize());
         assertEquals("", field(Collections.singletonMap("maxTotalSize", "-5")).getMaxTotalSize());
         assertEquals("", field(Collections.singletonMap("maxTotalSize", "abc")).getMaxTotalSize());
+    }
+
+    /** The form embedded in a French Sites page. */
+    private void onFrenchPage() {
+        context.create().resource("/content/yukon-forms/ca/fr/apply/jcr:content", "jcr:language", "fr_ca");
+        context.request().setPathInfo("/content/yukon-forms/ca/fr/apply.html");
     }
 
     private CustomGuideFileUpload field(Map<String, Object> props) {
