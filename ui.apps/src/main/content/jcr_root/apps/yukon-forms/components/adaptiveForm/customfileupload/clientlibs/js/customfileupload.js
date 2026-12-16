@@ -305,21 +305,25 @@
     function updateTotal() {
       var $rows = $list.children("li.guide-fu-fileItem"),
           total = 0,
-          known = true;
-      var fieldSizes = {};
+          known = true,
+          previous = savedSizes[fieldKey] || {},
+          fieldSizes = {};
       $rows.each(function () {
-        var bytes = $(this).attr("data-yf-size");
+        var bytes = $(this).attr("data-yf-size"),
+            name = $.trim($(this).find(".guide-fu-fileName").text());
         if (bytes === undefined || bytes === "") {
           known = false;
+          // A restored file whose size is still loading (or couldn't be read): keep the size the draft
+          // had for it, so saving again now doesn't drop it.
+          if (previous.hasOwnProperty(name)) {
+            fieldSizes[name] = previous[name];
+          }
         } else {
           total += Number(bytes);
-          fieldSizes[$.trim($(this).find(".guide-fu-fileName").text())] = Number(bytes);
+          fieldSizes[name] = Number(bytes);
         }
       });
-      // While a restored size is still loading, keep what was saved so a save now doesn't lose it.
-      if (known || !savedSizes[fieldKey]) {
-        rememberSizes(fieldKey, fieldSizes);
-      }
+      rememberSizes(fieldKey, fieldSizes);
       // Hidden with no files, and while a restored file's size is still unknown, so it's never wrong.
       if (!$rows.length || !known) {
         $total.attr("hidden", "hidden").text("");
@@ -513,6 +517,17 @@
       }
     });
     updateTotal();
+
+    // On resume, start from the sizes saved in the draft, so a save before every restored size is shown
+    // keeps them (see updateTotal).
+    if (draftIdOnPage()) {
+      draftSizes().then(function (saved) {
+        if (saved[fieldKey] && typeof saved[fieldKey] === "object") {
+          savedSizes[fieldKey] = $.extend({}, saved[fieldKey], savedSizes[fieldKey]);
+          updateTotal();
+        }
+      });
+    }
   }
 
   // ── Server-side validation errors ─────────────────────────────────────────
