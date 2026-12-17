@@ -10,10 +10,12 @@
  * There are no per-form settings. When a form uses the lookup twice, the three names carry the same
  * prefix (for example mgrEmpSearch, mgrEmpSelectedEmail, mgrEmpSearchStatus): the outputs are the
  * fields named like this field, with "empSearch" replaced (case doesn't matter). Messages are in
- * English or French, from the language of the form's page (jcr:language).
+ * English or French, from the language of the page the form is embedded in (data-language, set by
+ * FormLanguageModel; the form's own jcr:language is ignored).
  *
  * Accessibility: WAI-ARIA 1.2 combobox on the input (role=combobox, aria-autocomplete=list,
- * aria-expanded, aria-controls, aria-activedescendant), listbox/option roles on the menu, and a
+ * aria-expanded, aria-controls, aria-activedescendant: the highlighted option's id, or empty when
+ * none is highlighted, as in the WAI-ARIA example), listbox/option roles on the menu, and a
  * polite live region announcing the number of results. typeahead.js provides Up/Down, Enter and Esc.
  */
 (function ($) {
@@ -226,7 +228,8 @@
                 "aria-autocomplete": "list",
                 "aria-haspopup": "listbox",
                 "aria-expanded": "false",
-                "aria-controls": this.listboxId
+                "aria-controls": this.listboxId,
+                "aria-activedescendant": ""
             });
             // The prompt under the input (the field's short description) is read with the field.
             var promptId = this.$root.closest(".guideFieldNode").children(".guideFieldDescription.short").attr("id");
@@ -332,7 +335,7 @@
         setExpanded: function (expanded) {
             this.$input.attr("aria-expanded", expanded ? "true" : "false");
             if (!expanded) {
-                this.$input.removeAttr("aria-activedescendant");
+                this.$input.attr("aria-activedescendant", "");
             }
         },
 
@@ -366,7 +369,7 @@
                 $active.attr("aria-selected", "true");
                 this.$input.attr("aria-activedescendant", $active.attr("id"));
             } else {
-                this.$input.removeAttr("aria-activedescendant");
+                this.$input.attr("aria-activedescendant", "");
             }
         },
 

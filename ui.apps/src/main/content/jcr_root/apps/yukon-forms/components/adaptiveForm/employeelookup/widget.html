@@ -5,12 +5,13 @@
      data-sly-call="${clientlib.css @ categories='yukon-forms.components.employeelookup'}"/>
 <sly data-sly-use.guideConstants="com.adobe.aemds.guide.utils.GuideConstants"/>
 <sly data-sly-use.guideField="com.adobe.aemds.guide.common.GuideTextBox"/>
+<sly data-sly-use.formLanguage="ca.yukon.aem.core.models.FormLanguageModel"/>
 
 <div class="${guideConstants.GUIDE_FIELD_WIDGET} textField employee-lookup"
      data-cmp-is="adaptiveFormEmployeeLookup"
      data-fdm-path="/content/dam/formsanddocuments-fdm/yukon-forms/ygdirectory"
      data-operation="GET /bin/yukon-forms/ygdirectory/searchEmployees"
-     data-language="${currentPage.language}"
+     data-language="${formLanguage.language}"
      data-min-chars="3"
      data-debounce-ms="300"
      data-timeout-ms="10000"
