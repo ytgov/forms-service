@@ -1,6 +1,7 @@
 package ca.yukon.aem.core.filters;
 
 import ca.yukon.aem.core.models.CustomGuideFileUpload;
+import ca.yukon.aem.core.utils.FormLanguage;
 import com.adobe.aemds.guide.common.GuideError;
 import com.adobe.aemds.guide.common.GuideValidationResult;
 import com.adobe.aemds.guide.utils.GuideSubmitErrorCause;
@@ -129,7 +130,7 @@ public class FileUploadTotalSizeFilter implements Filter {
             return Collections.emptyList();
         }
         Resource container = request.getResource();
-        boolean french = CustomGuideFileUpload.detectFrench(request);
+        boolean french = FormLanguage.isFrench(request);
         List<GuideError> errors = new ArrayList<>();
         for (Map.Entry<String, List<String>> entry : attachments.entrySet()) {
             String som = entry.getKey();

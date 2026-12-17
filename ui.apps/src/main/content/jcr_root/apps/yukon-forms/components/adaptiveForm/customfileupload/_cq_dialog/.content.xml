@@ -50,7 +50,7 @@
                                 jcr:primaryType="nt:unstructured"
                                 sling:resourceType="granite/ui/components/coral/foundation/heading"
                                 level="{Long}4"
-                                text="Messages (leave blank for the default in the form's language)"/>
+                                text="Messages (leave blank for the default in the page's language)"/>
                             <fileNamePatternMessage
                                 jcr:primaryType="nt:unstructured"
                                 sling:resourceType="granite/ui/components/coral/foundation/form/textfield"

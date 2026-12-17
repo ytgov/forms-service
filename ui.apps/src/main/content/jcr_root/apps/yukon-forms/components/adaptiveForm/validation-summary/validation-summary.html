@@ -15,7 +15,8 @@
     - introText      : String   — line under the heading; {count} is replaced
                                   with the number of errors
     - introTextOne   : String   — the same line when there is only one error
-  Empty text properties fall back to English, or French on French forms.
+  Empty text properties are filled in by the script with the default in the
+  language of the page (<html lang>): English, or French on French pages.
 -->
 <sly data-sly-use.clientlib="/libs/granite/sightly/templates/clientlib.html"
      data-sly-call="${clientlib.all @ categories='yukon-forms.components.validation-summary'}"/>

@@ -30,39 +30,14 @@ class CustomGuideFileUploadTest {
     }
 
     @Test
-    void blankMessagesUseEnglishDefaults() {
+    void blankMessagesAreLeftToTheWidget() {
+        // The widget fills in the default in the page's language: AEM caches this HTML for every page.
         CustomGuideFileUpload field = field(Collections.singletonMap("msgTotal", "  "));
-        assertEquals("en", field.getLanguage());
-        assertEquals("Total: {total}", field.getMsgTotal());
-        assertEquals("\"{fileName}\" ({size}) wasn't added. Choose a file that is {maxSize} or smaller.",
-                field.getMsgFileTooLarge());
-        assertEquals("\"{fileName}\" ({size}) wasn't added. Rename the file using only allowed characters, "
-                + "then upload it again.", field.getMsgFileNameNotAllowed());
-    }
-
-    @Test
-    void frenchPageUsesFrenchDefaults() {
-        onFrenchPage();
-        CustomGuideFileUpload field = field(Collections.emptyMap());
-        assertEquals("fr", field.getLanguage());
-        assertEquals("Total : {total}", field.getMsgTotal());
-        assertEquals("«\u00A0{fileName}\u00A0» ({size}) n'a pas été ajouté. Choisissez un fichier de {maxSize} ou moins.",
-                field.getMsgFileTooLarge());
-    }
-
-    @Test
-    void formLanguageIsIgnored() {
-        context.create().resource("/content/forms/af/yukon-forms/fr-form/jcr:content", "jcr:language", "fr_CA");
-        Resource frField = context.create().resource("/content/forms/af/yukon-forms/fr-form/jcr:content/guideContainer/upload");
-        context.request().setPathInfo("/content/forms/af/yukon-forms/fr-form.html");
-        assertEquals("en", field(frField, Collections.emptyMap()).getLanguage());
-    }
-
-    @Test
-    void afAcceptLangParameterWins() {
-        context.request().setQueryString("afAcceptLang=fr");
-        context.request().setParameterMap(Collections.singletonMap("afAcceptLang", "fr"));
-        assertEquals("fr", field(Collections.emptyMap()).getLanguage());
+        assertEquals("", field.getMsgTotal());
+        assertEquals("", field.getMsgFileTooLarge());
+        assertEquals("", field.getMsgFileNameNotAllowed());
+        assertEquals("", field.getMsgDuplicateFile());
+        assertEquals("", field.getMsgTotalTooLarge());
     }
 
     @Test
@@ -79,23 +54,9 @@ class CustomGuideFileUploadTest {
     }
 
     @Test
-    void totalTooLargeDefaultsInBothLanguages() {
-        assertEquals("\"{fileName}\" ({size}) wasn't added. Remove a file or choose a smaller one so the total is "
-                + "{maxTotal} or less.", field(Collections.emptyMap()).getMsgTotalTooLarge());
-        onFrenchPage();
-        assertEquals("«\u00A0{fileName}\u00A0» ({size}) n'a pas été ajouté. Retirez un fichier ou choisissez-en un plus "
-                + "petit pour que le total soit de {maxTotal} ou moins.", field(Collections.emptyMap()).getMsgTotalTooLarge());
+    void authoredTotalTooLargeAndDuplicateMessagesAreKept() {
         assertEquals("Too much: {maxTotal}",
                 field(Collections.singletonMap("msgTotalTooLarge", "Too much: {maxTotal}")).getMsgTotalTooLarge());
-    }
-
-    @Test
-    void duplicateFileDefaultsInBothLanguages() {
-        assertEquals("\"{fileName}\" ({size}) wasn't added. A file with the same name is already attached.",
-                field(Collections.emptyMap()).getMsgDuplicateFile());
-        onFrenchPage();
-        assertEquals("« {fileName} » ({size}) n'a pas été ajouté. Un fichier du même nom est déjà joint.",
-                field(Collections.emptyMap()).getMsgDuplicateFile());
         assertEquals("Already there: {fileName}",
                 field(Collections.singletonMap("msgDuplicateFile", "Already there: {fileName}")).getMsgDuplicateFile());
     }
@@ -111,12 +72,6 @@ class CustomGuideFileUploadTest {
         assertEquals("", field(Collections.singletonMap("maxTotalSize", "0")).getMaxTotalSize());
         assertEquals("", field(Collections.singletonMap("maxTotalSize", "-5")).getMaxTotalSize());
         assertEquals("", field(Collections.singletonMap("maxTotalSize", "abc")).getMaxTotalSize());
-    }
-
-    /** The form embedded in a French Sites page. */
-    private void onFrenchPage() {
-        context.create().resource("/content/yukon-forms/ca/fr/apply/jcr:content", "jcr:language", "fr_ca");
-        context.request().setPathInfo("/content/yukon-forms/ca/fr/apply.html");
     }
 
     private CustomGuideFileUpload field(Map<String, Object> props) {

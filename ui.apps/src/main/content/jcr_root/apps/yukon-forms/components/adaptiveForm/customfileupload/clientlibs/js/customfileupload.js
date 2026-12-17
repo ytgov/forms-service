@@ -10,6 +10,10 @@
  *  - show messages under the total row (box turns red), linked to the button through aria-describedby, cleared on the next
  *    add or remove.
  *
+ * Messages and sizes are in the page's language (<html lang>: English, or French on French pages);
+ * blank messages use the defaults below. It isn't chosen on the server because AEM caches the form's
+ * HTML without regard to the page the form is embedded in.
+ *
  * Sizes are compared on raw bytes; formatSize() (yukon-forms.utils) only formats them for display.
  * AEM's maximum file size is in binary MB (file.size / 1024 / 1024 > limit), so formatSize uses 1024.
  *
@@ -23,6 +27,29 @@
   var LOG = "[CustomFileUpload] ";
   var BYTES_PER_MB = 1024 * 1024;
   var messageCount = 0;
+
+  // Defaults for messages the author left blank. Placeholders: {fileName}, {size}, {maxSize}, {maxTotal}, {total}.
+  var DEFAULT_MESSAGES = {
+    en: {
+      fileTooLarge: "\"{fileName}\" ({size}) wasn't added. Choose a file that is {maxSize} or smaller.",
+      fileName: "\"{fileName}\" ({size}) wasn't added. Rename the file using only allowed characters, then upload it again.",
+      duplicate: "\"{fileName}\" ({size}) wasn't added. A file with the same name is already attached.",
+      totalTooLarge: "\"{fileName}\" ({size}) wasn't added. Remove a file or choose a smaller one so the total is {maxTotal} or less.",
+      total: "Total: {total}"
+    },
+    fr: {
+      fileTooLarge: "\u00ab\u00a0{fileName}\u00a0\u00bb ({size}) n'a pas \u00e9t\u00e9 ajout\u00e9. Choisissez un fichier de {maxSize} ou moins.",
+      fileName: "\u00ab\u00a0{fileName}\u00a0\u00bb ({size}) n'a pas \u00e9t\u00e9 ajout\u00e9. Renommez le fichier en utilisant seulement les caract\u00e8res permis, puis t\u00e9l\u00e9versez-le de nouveau.",
+      duplicate: "\u00ab\u00a0{fileName}\u00a0\u00bb ({size}) n'a pas \u00e9t\u00e9 ajout\u00e9. Un fichier du m\u00eame nom est d\u00e9j\u00e0 joint.",
+      totalTooLarge: "\u00ab\u00a0{fileName}\u00a0\u00bb ({size}) n'a pas \u00e9t\u00e9 ajout\u00e9. Retirez un fichier ou choisissez-en un plus petit pour que le total soit de {maxTotal} ou moins.",
+      total: "Total : {total}"
+    }
+  };
+
+  /** "fr" when the page's <html lang> is French (fr, fr-CA, fr_CA…), otherwise "en". */
+  function pageLanguage() {
+    return /^fr([-_]|$)/i.test(document.documentElement.lang || "") ? "fr" : "en";
+  }
 
   // ── Default name validation (mirrors AdobeFileAttachment.isValid) ─────────
   var DEFAULT_RG1 = /^[^\\/:\*\;\$\%\?"<>\|]+$/;
@@ -203,16 +230,17 @@
   // ── Patch one widget instance ─────────────────────────────────────────────
   function patchInstance(widget, $input) {
     var proto = Object.getPrototypeOf(widget),
-        language = $input.data("yfLanguage") === "fr" ? "fr" : "en",
+        language = pageLanguage(),
+        defaults = DEFAULT_MESSAGES[language],
         customRegex = buildRegex($input.data("fileNamePattern")),
         alertMode = $input.data("showAlertMessage") === true || $input.data("showAlertMessage") === "true",
         maxTotalBytes = parseFloat($input.attr("data-yf-max-total-size")) * BYTES_PER_MB, // NaN: not set
         templates = {
-          fileTooLarge: $input.attr("data-yf-msg-file-too-large") || "",
-          totalTooLarge: $input.attr("data-yf-msg-total-too-large") || "",
-          fileName: $input.attr("data-yf-msg-file-name") || "",
-          duplicate: $input.attr("data-yf-msg-duplicate") || "",
-          total: $input.attr("data-yf-msg-total") || ""
+          fileTooLarge: $input.attr("data-yf-msg-file-too-large") || defaults.fileTooLarge,
+          totalTooLarge: $input.attr("data-yf-msg-total-too-large") || defaults.totalTooLarge,
+          fileName: $input.attr("data-yf-msg-file-name") || defaults.fileName,
+          duplicate: $input.attr("data-yf-msg-duplicate") || defaults.duplicate,
+          total: $input.attr("data-yf-msg-total") || defaults.total
         },
         $button = widget.$elementFileUploadBtn,
         $list = widget.$elementFileList,

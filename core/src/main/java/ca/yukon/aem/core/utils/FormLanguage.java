@@ -22,6 +22,10 @@ import java.util.regex.Pattern;
  *         {@code Referer} header.</li>
  * </ol>
  * Anything else is English, including a form opened directly. Regional variants such as {@code fr-CA} count.
+ *
+ * <p>Use it only for requests that AEM doesn't cache, such as a submit. Don't use it to render a form: AEM caches
+ * the form's HTML by form path and locale, not by the page it's embedded in, so the first page to render it would
+ * decide the language for every page. Components choose their language in the browser from {@code <html lang>}.</p>
  */
 public final class FormLanguage {
 

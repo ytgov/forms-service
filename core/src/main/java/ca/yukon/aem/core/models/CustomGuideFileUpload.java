@@ -1,13 +1,12 @@
 package ca.yukon.aem.core.models;
 
-import ca.yukon.aem.core.utils.FormLanguage;
 import com.adobe.aemds.guide.common.GuideFileUpload;
-import org.apache.sling.api.SlingHttpServletRequest;
 
 /**
  * Bean for the File Attachment (Custom) component. Besides the file name pattern, it gives the
- * widget its authorable messages, falling back to a default in the page's language when a message
- * is left blank.
+ * widget its authorable messages. A blank message is left blank here: the widget fills in the default
+ * in the language of the page it is shown on. It isn't chosen here because AEM caches the form's HTML
+ * without regard to the page the form is embedded in.
  *
  * <p>Message placeholders: {@code {fileName}}, {@code {size}}, {@code {maxSize}}, {@code {maxTotal}}
  * and, in the total row, {@code {total}}. A placeholder without a value is left out.</p>
@@ -18,37 +17,6 @@ public class CustomGuideFileUpload extends GuideFileUpload {
     public static final String RESOURCE_TYPE = "yukon-forms/components/adaptiveForm/customfileupload";
     /** Property holding the Maximum total size in MB. */
     public static final String MAX_TOTAL_SIZE = "maxTotalSize";
-
-    static final String ENGLISH = "en";
-    static final String FRENCH = "fr";
-
-    static final String DEFAULT_TOTAL = "Total: {total}";
-    static final String DEFAULT_TOTAL_FR = "Total : {total}";
-
-    static final String DEFAULT_FILE_TOO_LARGE =
-            "\"{fileName}\" ({size}) wasn't added. Choose a file that is {maxSize} or smaller.";
-    static final String DEFAULT_FILE_TOO_LARGE_FR =
-            "«\u00A0{fileName}\u00A0» ({size}) n'a pas été ajouté. Choisissez un fichier de {maxSize} ou moins.";
-
-    static final String DEFAULT_FILE_NAME_NOT_ALLOWED =
-            "\"{fileName}\" ({size}) wasn't added. Rename the file using only allowed characters, then upload it again.";
-    static final String DEFAULT_FILE_NAME_NOT_ALLOWED_FR =
-            "«\u00A0{fileName}\u00A0» ({size}) n'a pas été ajouté. Renommez le fichier en utilisant seulement "
-                    + "les caractères permis, puis téléversez-le de nouveau.";
-
-    static final String DEFAULT_TOTAL_TOO_LARGE =
-            "\"{fileName}\" ({size}) wasn't added. Remove a file or choose a smaller one so the total is "
-                    + "{maxTotal} or less.";
-    static final String DEFAULT_TOTAL_TOO_LARGE_FR =
-            "«\u00A0{fileName}\u00A0» ({size}) n'a pas été ajouté. Retirez un fichier ou choisissez-en un plus petit "
-                    + "pour que le total soit de {maxTotal} ou moins.";
-
-    static final String DEFAULT_DUPLICATE =
-            "\"{fileName}\" ({size}) wasn't added. A file with the same name is already attached.";
-    static final String DEFAULT_DUPLICATE_FR =
-            "« {fileName} » ({size}) n'a pas été ajouté. Un fichier du même nom est déjà joint.";
-
-    private Boolean french;
 
     public CustomGuideFileUpload() {
     }
@@ -67,27 +35,22 @@ public class CustomGuideFileUpload extends GuideFileUpload {
         return value != null && value ? "true" : "false";
     }
 
-    /** "en" or "fr": the language the widget formats sizes and messages in. */
-    public String getLanguage() {
-        return isFrench() ? FRENCH : ENGLISH;
-    }
-
     public String getMsgFileTooLarge() {
-        return message("msgFileTooLarge", DEFAULT_FILE_TOO_LARGE, DEFAULT_FILE_TOO_LARGE_FR);
+        return message("msgFileTooLarge");
     }
 
     public String getMsgFileNameNotAllowed() {
-        return message("fileNamePatternMessage", DEFAULT_FILE_NAME_NOT_ALLOWED, DEFAULT_FILE_NAME_NOT_ALLOWED_FR);
+        return message("fileNamePatternMessage");
     }
 
     /** "Duplicate file": a file with the same name as an attached one (ignoring case) isn't added. */
     public String getMsgDuplicateFile() {
-        return message("msgDuplicateFile", DEFAULT_DUPLICATE, DEFAULT_DUPLICATE_FR);
+        return message("msgDuplicateFile");
     }
 
     /** "Total too large": used only when a Maximum total size is set. */
     public String getMsgTotalTooLarge() {
-        return message("msgTotalTooLarge", DEFAULT_TOTAL_TOO_LARGE, DEFAULT_TOTAL_TOO_LARGE_FR);
+        return message("msgTotalTooLarge");
     }
 
     /**
@@ -119,26 +82,12 @@ public class CustomGuideFileUpload extends GuideFileUpload {
     }
 
     public String getMsgTotal() {
-        return message("msgTotal", DEFAULT_TOTAL, DEFAULT_TOTAL_FR);
+        return message("msgTotal");
     }
 
-    private String message(String property, String english, String french) {
+    /** An authored message, trimmed, or "" when it's blank: the widget then uses its default in the page's language. */
+    private String message(String property) {
         String value = this.resourceProps.get(property, String.class);
-        if (value != null && !value.trim().isEmpty()) {
-            return value.trim();
-        }
-        return isFrench() ? french : english;
-    }
-
-    /** Whether the form is shown in French: see {@link FormLanguage}. The form's own language is ignored. */
-    private boolean isFrench() {
-        if (french == null) {
-            french = detectFrench(this.slingRequest);
-        }
-        return french;
-    }
-
-    public static boolean detectFrench(SlingHttpServletRequest request) {
-        return FormLanguage.isFrench(request);
+        return value == null ? "" : value.trim();
     }
 }
