@@ -1,6 +1,5 @@
 package ca.yukon.aem.core.models;
 
-import ca.yukon.aem.core.utils.FormLanguage;
 import com.adobe.cq.export.json.ExporterConstants;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -8,7 +7,6 @@ import org.apache.sling.api.SlingHttpServletRequest;
 import org.apache.sling.models.annotations.DefaultInjectionStrategy;
 import org.apache.sling.models.annotations.Exporter;
 import org.apache.sling.models.annotations.Model;
-import org.apache.sling.models.annotations.injectorspecific.Self;
 import org.apache.sling.models.annotations.injectorspecific.ValueMapValue;
 
 import javax.annotation.PostConstruct;
@@ -25,20 +23,6 @@ import java.util.List;
 public class ValidationSummaryModel {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
-
-
-    static final String DEFAULT_BADGE_TEXT = "New: error summary";
-    static final String DEFAULT_TITLE_TEXT = "There’s a problem";
-    static final String DEFAULT_INTRO_TEXT = "Fix these {count} errors before you submit.";
-    static final String DEFAULT_INTRO_TEXT_ONE = "Fix this error before you submit.";
-
-    static final String DEFAULT_BADGE_TEXT_FR = "Nouveau : résumé des erreurs";
-    static final String DEFAULT_TITLE_TEXT_FR = "Il y a un problème";
-    static final String DEFAULT_INTRO_TEXT_FR = "Corrigez ces {count} erreurs avant de soumettre le formulaire.";
-    static final String DEFAULT_INTRO_TEXT_ONE_FR = "Corrigez cette erreur avant de soumettre le formulaire.";
-
-    @Self
-    private SlingHttpServletRequest request;
 
     /** Field names (Somerset/API) to suppress from the validation summary. */
     @ValueMapValue
@@ -66,8 +50,6 @@ public class ValidationSummaryModel {
 
     private String excludedFieldsJson;
 
-    private boolean french;
-
     @PostConstruct
     protected void init() {
         List<String> fields = (excludedFields != null)
@@ -79,8 +61,6 @@ public class ValidationSummaryModel {
         } catch (JsonProcessingException e) {
             excludedFieldsJson = "[]";
         }
-
-        french = isFrench();
     }
 
     public String getExcludedFieldsJson() {
@@ -92,27 +72,26 @@ public class ValidationSummaryModel {
     }
 
     public String getBadgeText() {
-        return orDefault(badgeText, french ? DEFAULT_BADGE_TEXT_FR : DEFAULT_BADGE_TEXT);
+        return trimmed(badgeText);
     }
 
     public String getTitleText() {
-        return orDefault(titleText, french ? DEFAULT_TITLE_TEXT_FR : DEFAULT_TITLE_TEXT);
+        return trimmed(titleText);
     }
 
     public String getIntroText() {
-        return orDefault(introText, french ? DEFAULT_INTRO_TEXT_FR : DEFAULT_INTRO_TEXT);
+        return trimmed(introText);
     }
 
     public String getIntroTextOne() {
-        return orDefault(introTextOne, french ? DEFAULT_INTRO_TEXT_ONE_FR : DEFAULT_INTRO_TEXT_ONE);
+        return trimmed(introTextOne);
     }
 
-    /** Whether the form is shown in French: see {@link FormLanguage}. The form's own language is ignored. */
-    private boolean isFrench() {
-        return FormLanguage.isFrench(request);
-    }
-
-    private static String orDefault(String value, String defaultValue) {
-        return (value != null && !value.trim().isEmpty()) ? value.trim() : defaultValue;
+    /**
+     * Authored text, trimmed, or "" when it's blank: the script then uses its default in the page's language.
+     * It isn't chosen here because AEM caches the form's HTML without regard to the page it is embedded in.
+     */
+    private static String trimmed(String value) {
+        return value == null ? "" : value.trim();
     }
 }

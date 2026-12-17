@@ -8,6 +8,23 @@
   var ROOT_SELECTOR = "[id='validation-summary-root']";
   var FOCUSABLE_SELECTOR = "input:not([type='hidden']):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])";
 
+  // Defaults for texts the author left empty, in the page's language. Chosen here, not on the server,
+  // because AEM caches the form's HTML without regard to the page the form is embedded in.
+  var DEFAULT_TEXTS = {
+    en: {
+      badge: "New: error summary",
+      title: "There\u2019s a problem",
+      intro: "Fix these {count} errors before you submit.",
+      introOne: "Fix this error before you submit."
+    },
+    fr: {
+      badge: "Nouveau\u00a0: r\u00e9sum\u00e9 des erreurs",
+      title: "Il y a un probl\u00e8me",
+      intro: "Corrigez ces {count}\u00a0erreurs avant de soumettre le formulaire.",
+      introOne: "Corrigez cette erreur avant de soumettre le formulaire."
+    }
+  };
+
   var INPUT_CLASSES = [
     "guideTextBox",
     "guideTermsAndConditions",
@@ -91,6 +108,15 @@
     }, 300);
   }
 
+  /** The default texts in the page's language: French when <html lang> is fr, fr-CA, fr_CA… */
+  function defaultTexts() {
+    return /^fr([-_]|$)/i.test(document.documentElement.lang || "") ? DEFAULT_TEXTS.fr : DEFAULT_TEXTS.en;
+  }
+
+  function fillIfEmpty(element, text) {
+    if (element && !element.textContent.trim()) element.textContent = text;
+  }
+
   /** Renders the list; returns whether there was anything to list. */
   function render(root, guideBridge, errorsBySom) {
     var errors = listErrors(root, guideBridge, errorsBySom);
@@ -103,9 +129,12 @@
       return false;
     }
 
+    var texts = defaultTexts();
+    fillIfEmpty(root.querySelector(".validation-summary__title"), texts.title);
+    fillIfEmpty(root.querySelector(".validation-summary__badge"), texts.badge);
     intro.textContent = errors.length === 1
-      ? root.dataset.introTextOne
-      : root.dataset.introText.replace(/\{count\}/g, errors.length);
+      ? root.dataset.introTextOne || texts.introOne
+      : (root.dataset.introText || texts.intro).replace(/\{count\}/g, errors.length);
 
     errors.forEach(function (error) {
       var link = document.createElement("a");

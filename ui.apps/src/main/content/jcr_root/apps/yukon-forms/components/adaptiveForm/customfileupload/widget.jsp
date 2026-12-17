@@ -37,7 +37,6 @@
            data-file-name-pattern-message="${guide:encodeForHtmlAttr(guideField.fileNamePatternMessage,xssAPI)}"
            data-show-alert-message="${guide:encodeForHtmlAttr(guideField.showAlertMessage,xssAPI)}"
            data-yf-file-upload="true"
-           data-yf-language="${guide:encodeForHtmlAttr(guideField.language,xssAPI)}"
            data-yf-msg-file-too-large="${guide:encodeForHtmlAttr(guideField.msgFileTooLarge,xssAPI)}"
            data-yf-msg-file-name="${guide:encodeForHtmlAttr(guideField.msgFileNameNotAllowed,xssAPI)}"
            data-yf-msg-duplicate="${guide:encodeForHtmlAttr(guideField.msgDuplicateFile,xssAPI)}"
