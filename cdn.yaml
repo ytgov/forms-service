@@ -1,0 +1,21 @@
+kind: "CDN"
+version: "1"
+metadata:
+  envTypes: ["dev", "stage", "prod"]
+data:
+  globalSettings:
+    rules:
+      - name: allow-package-manager-from-office
+        when:
+          allOf:
+            - reqProperty: tier
+              equals: author
+            - reqProperty: clientIp
+              in: ["199.247.128.35"]
+        action:
+          type: set
+          settings:
+            blockPackageManagerAccess: false
+            blockWorkflowModelsAccess: false
+            blockWorkflowLaunchersAccess: false
+
