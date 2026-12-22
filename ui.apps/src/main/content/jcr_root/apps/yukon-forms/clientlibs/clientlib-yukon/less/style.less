@@ -43,14 +43,23 @@ ul.tab-navigators-vertical > li:focus-visible {
 	anchor-name: --label-anchor;
 }
 
+.helpAnchor .guideRadioButtonGroupItems label, .helpAnchor .guideCheckBoxGroupItems label {
+	anchor-name: none !important;
+}
+
 .helpAnchor .guideHelpQuestionMark, .helpAnchorCheckBox .guideHelpQuestionMark {
 	position-anchor: --label-anchor;
 	left: anchor(right);
+	margin-left: 5px;
 }
 
 .helpAnchorCheckBox .guideCheckBoxItem label {
 	display: inline-block !important;
 	anchor-name: --label-anchor;
+}
+
+.helpAnchorCheckBox .guideHelpQuestionMark {
+	top: 16px !important;
 }
 
 input::-webkit-outer-spin-button, input::-webkit-inner-spin-button {
@@ -235,6 +244,60 @@ input[type=number] {
 
 .ygUploadField button.guide-fu-attach-button:not(.af-icon-button) {
 	margin-left: 0px;
+}
+
+.expandAll button {
+	color:rgb(0,0,0);
+	border-top-right-radius:10px;
+	border-bottom-left-radius:10px;
+	border-bottom-right-radius:10px;
+	border-top-left-radius:10px;
+	border-style:hidden;
+	padding-right:0.8rem;
+	padding-top:0.5rem;
+	padding-bottom:0.5rem;
+	padding-left:1.8rem;
+	background:url('/content/dam/yukon-forms/Expand-All-Icon-Green.svg') 0.5rem calc(50% - 1.5px) / 1rem 1rem no-repeat;
+}
+
+.expandAll button:hover {
+	padding-right:0.8rem;
+	padding-bottom:0.5rem;
+	padding-left:1.5rem;
+	padding-top:0.5rem;
+	color:rgb(255,255,255);
+	background:url('/content/dam/yukon-forms/courts/Expand-All-Icon-Hover.svg') 5px calc(50% - 1.5px) / 1rem 1rem no-repeat,#00454e;
+}
+
+.expandAll button .iconButton-label {
+	font-weight: normal;
+}
+
+.collapseAll button {
+	color:rgb(0,0,0);
+	border-top-right-radius:10px;
+	border-bottom-left-radius:10px;
+	border-bottom-right-radius:10px;
+	border-top-left-radius:10px;
+	border-style:hidden;
+	padding-right:0.8rem;
+	padding-top:0.5rem;
+	padding-bottom:0.5rem;
+	padding-left:1.8rem;
+	background:url('/content/dam/yukon-forms/Collapse-All-Icon-Green.svg') 0.5rem calc(50% - 1.5px) / 1rem 1rem no-repeat;
+}
+
+.collapseAll button:hover {
+	padding-right:0.8rem;
+	padding-bottom:0.5rem;
+	padding-left:1.5rem;
+	padding-top:0.5rem;
+	color:rgb(255,255,255);
+	background:url('/content/dam/yukon-forms/courts/Collapse-All-Icon-Hover.svg') 5px calc(50% - 1.5px) / 1rem 1rem no-repeat,#00454e;
+}
+
+.collapseAll button .iconButton-label {
+	font-weight: normal;
 }
 
 @media (max-width : 767px){
