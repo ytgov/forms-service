@@ -1,0 +1,52 @@
+// WEBPLAN-194: "Confirmation" step under the step list, and the completed steps on the confirmation form.
+// Padding and font match the theme's step items: 16px 4px after a 6px left border, 14px/21px. Neither list can
+// be clicked or focused.
+
+@yg-next-step-color: #6b6b6b;      // 5.3:1 on white
+@yg-done-step-background: #e6e7e8; // the theme's visited step
+@yg-done-step-color: #244c5a;      // 7.9:1 on @yg-done-step-background
+
+.guide-tab-stamp-list {
+    .yg-next-step,
+    .yg-done-steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+
+        li {
+            display: block;
+            font-size: 14px;
+            line-height: 21px;
+            padding: 16px 4px;
+            // A long word (e.g. "Renseignements" in a narrow step column) wraps instead of overflowing.
+            overflow-wrap: break-word;
+            cursor: default;
+            pointer-events: none;
+        }
+
+        // Screen-reader text ("(completed)", "(after you submit)"). AEM's theme also defines .sr-only;
+        // this copy keeps the text hidden if that one ever goes away.
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+    }
+
+    .yg-next-step li {
+        border-left: 6px solid transparent;
+        color: @yg-next-step-color;
+    }
+
+    .yg-done-steps li {
+        background: @yg-done-step-background;
+        border-left: 6px solid @yg-done-step-color;
+        color: @yg-done-step-color;
+    }
+}

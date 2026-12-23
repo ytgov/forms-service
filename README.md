@@ -102,6 +102,30 @@ Authenticated users can save a draft of a long form and reopen it on the same si
 - **Don't use the iframe embed for this:** a page URL with `?dataRef=` makes Adobe's iframe embed template (Core Forms Components 3.0.172) return HTTP 500.
 - **Repeatable entries in accordions:** AEM always turns on layout optimization for accordions, so an item is only drawn when it gets focus. Where an accordion has **Expand all / Collapse all** buttons, `clientlib-yukon/js/panel.js` replaces AEM's header click, so it draws the item itself (`_drawAccordionItem`) before showing it. Without that, entries 2+ that exist when the form loads (restored from a draft, or a panel with a minimum of 2) open empty.
 
+## Directory lookups (ygDirectory)
+
+Employee and department lookups for forms use the YG Directory API (https://api.gov.yk.ca/directory) through the `ygDirectory` form data model (YUKONAEMF-88). See `docs/YUKONAEMF-88-ygdirectory.md` for the design, the operations and the answers to the ticket's open questions.
+
+- **`DirectoryService`** (core) keeps an in-memory copy of the directory on each AEM instance and refreshes it every 60 minutes by default (`YG_DIRECTORY_REFRESH_MINUTES`). A failed refresh keeps the last good copy. Nothing about staff is stored in the repository. The copy holds business contact information only (name, work email, title, org path, manager name and email), per the privacy approval; usernames, phone numbers and office addresses are dropped when the data loads.
+- **`DirectoryLookupServlet`** serves the six operations at `/bin/yukon-forms/ygdirectory/*`. Only callers sending the shared key in `X-YG-Directory-Key` are served; the FDM sends it.
+- **`DirectoryEndpointOverrideProvider`** sets the FDM data source's endpoint URL: `YG_DIRECTORY_FDM_ENDPOINT` if set, otherwise the instance's own URL from the Externalizer. The log says which (`ygDirectory FDM endpoint: … (from …)`).
+- **`DirectorySignInFilter`** refuses `.af.dermis` calls to the `ygDirectory` FDM from anonymous users (403), so lookups only work for users signed in with MyYukon.
+- **FDM:** `/content/dam/formsanddocuments-fdm/yukon-forms/ygdirectory`, data source `/conf/yukon-forms/settings/cloudconfigs/fdm/ygdirectory` (OpenAPI 3 spec in the cloud config). AEM caches both: after changing the spec or the model, update `jcr:lastModified` on the cloud config's `jcr:content` (the data source reloads on it, not on `cq:lastModified`) and `jcr:lastModified` on the FDM's `jcr:content` (or open and save each in the UI), or the FDM keeps returning the old fields.
+- **Type-ahead:** the `employeelookup` component and the `fragEmployeeLookup` fragment (`/content/dam/formsanddocuments/yukon-forms/directory-lookup/frag-employee-lookup`). Test form: `.../directory-lookup/ygdirectory-test-form`.
+
+Cloud Manager variables, per environment:
+
+| Variable | Type | Value |
+|---|---|---|
+| `DIRECTORY_API_KEY` | Secret | YG Directory API subscription key (`Ocp-Apim-Subscription-Key`) |
+| `DIRECTORY_API_BASE_URL` | Variable | Optional. YG Directory API address (default `https://api.gov.yk.ca/directory`). |
+| `YG_DIRECTORY_FDM_KEY` | Secret | Any long random string; shared by the FDM and `DirectoryLookupServlet` |
+| `YG_DIRECTORY_FDM_ENDPOINT` | Variable | Optional. The URL the FDM calls for `/bin/yukon-forms/ygdirectory`. Default: the instance's own URL from the Externalizer (author URL on author, publish URL on publish). |
+| `YG_DIRECTORY_REFRESH_MINUTES` | Variable | Optional. Minutes between directory downloads, 5 to 1440 (default 60). |
+| `YG_DIRECTORY_SEARCH_MAX_RESULTS` | Variable | Optional. Most results per search, 1 to 100 (default 10). |
+
+Locally, start AEM with the same names exported (`export DIRECTORY_API_KEY=… YG_DIRECTORY_FDM_KEY=$(openssl rand -hex 24)`); without `YG_DIRECTORY_FDM_ENDPOINT` the FDM calls the Externalizer's URL (`http://localhost:4502` on a local author). Without `YG_DIRECTORY_FDM_KEY` the endpoint refuses every request, and searches report `unavailable`.
+
 ## Local AEM Forms setup
 
 Some AEM Forms features need extra local setup on top of the AEM SDK quickstart.
@@ -140,6 +164,28 @@ To test email locally without a real mail server, run [Mailpit](https://mailpit.
 ### Adobe Fonts for form themes
 
 The Yukon form themes use the Adobe Fonts (Typekit) configuration `yg-fonts`. If it doesn't exist locally, forms using those themes fail to render (`TypekitConfiguration ... is null`). Create it under Tools > Cloud Services > Adobe Fonts in `/conf/global`, with name `yg-fonts` and kit ID `plb4eig` (the kit imported by `ui.apps/.../clientlibs/clientlibs-forms/theme-base-clientlibs/yukon-default-theme/css/style.css`).
+
+## File Attachment (Custom)
+
+`yukon-forms/components/adaptiveForm/customfileupload` extends AEM's Foundation File Attachment. It shows each file's size, a total row under the list (display only), and authorable messages.
+
+- **Check order per added file:** file type (AEM's check, AEM's message), then file name characters, then a duplicate name (a file named like an attached one, ignoring case, isn't added: the submission identifies files by name), then the Maximum file size, then the Maximum total size. A file stops at its first failed check and gets its own message; valid files are added in selection order. The Required check is AEM's, unchanged.
+- **Maximum total size (MB)** (Validation tab, optional): when set, a file that would push the total of the listed files over it isn't added (`current total + file > maximum`). With several files picked at once, each is checked against the total including the ones added before it. Same binary MB as the Maximum file size. Blank: the total shows but isn't checked. Attachments restored from a draft count once their size is known.
+- **Server-side total check:** `FileUploadTotalSizeFilter` checks the Maximum total size again on submit (`.af.submit`, `.af.signSubmit`, `.af.agreement`), since the browser check can be bypassed. For each field of this component with a limit, it adds up the sizes of the field's file parts in the request (from `fileAttachmentMap`); over the limit, it answers 400 with a server-side validation error on that field, and the submit action doesn't run. Files not re-sent with the submission aren't counted. The message is fixed (English or French by the page's language, see below), not authorable. The submit goes to the form itself, so the language comes from the page in the `Referer` header.
+- **Sizes:** limits are compared on raw bytes. AEM's Maximum file size uses binary MB (1 MB = 1,048,576 bytes), so the display does too. `formatSize(bytes, locale, base)` in `yukon-forms.utils` always rounds up: under 1 KB shows `1 KB`, then whole KB, then MB with one decimal (`5.7 MB`; French `5,7 Mo`). The total is the sum of raw bytes, formatted once.
+- **Messages** (Validation tab; blank uses the default in the page's language). The script picks the default from `<html lang>` in the browser: inline, that's the Sites page the form is embedded in; in an iframe, the form takes the page's locale (`.iframe.fr.html`); a form opened directly uses its own locale (e.g. `?afAcceptLang=fr`). It isn't picked on the server because AEM caches the form's HTML by form path and locale, not by the page it's embedded in. The validation summary picks its default texts the same way. Only the server-side total check (above) works out the language on the server (`FormLanguage`): a submit isn't cached, and its `Referer` is the page.
+
+  | Message | Placeholders |
+  |---|---|
+  | File name not allowed (`fileNamePatternMessage`) | `{fileName}`, `{size}` |
+  | Duplicate file (`msgDuplicateFile`) | `{fileName}`, `{size}` |
+  | File too large (`msgFileTooLarge`) | `{fileName}`, `{size}`, `{maxSize}` |
+  | Total too large (`msgTotalTooLarge`) | `{fileName}`, `{size}`, `{maxTotal}` |
+  | Total row (`msgTotal`) | `{total}` |
+
+  `fillMessagePlaceholders(template, values, locale)` in `yukon-forms.utils` fills them; A placeholder without a value is left out, with any `()` or quotes around it. In French, the spaces inside « » and before `:` `;` `?` `!` become non-breaking.
+- **Messages on screen** show at the bottom of the box, under the total row, and the box turns red. There's one per rejected file, and the button's `aria-describedby` points to them. They clear on the next add or remove. With **Show Alert Message** ticked, they show in one browser alert instead.
+- **Save and resume:** a resumed draft gives AEM only each attachment's name and link, and the link is on Azure storage, which the browser can't read a size from without CORS. So the widget keeps each field's sizes in the form's `afSubmissionInfo` (`yfFileSizes`), which is saved with the draft. AEM doesn't load it back, so on resume the widget reads it from the draft (`.af.prefilldata.json?dataRef=service://FP/draft/<id>`, the request AEM makes to load a draft). The draft's data is XML, or JSON for forms bound to a Form Data Model or JSON schema (`afData.afSubmissionInfo.yfFileSizes`); both are read. Drafts saved without it fall back to a 1-byte `Range` request to the link. The total stays hidden until all sizes are known. AEM draws restored rows before the widget is patched, so the patch adds their sizes afterwards.
 
 ## Adaptive form custom functions
 
