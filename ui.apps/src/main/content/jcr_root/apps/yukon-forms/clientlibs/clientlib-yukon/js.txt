@@ -13,4 +13,5 @@ panel.js
 downloadDorPreview.js
 checkDraftBeforeSubmit.js
 getFieldOptions.js
+showSaveAlert.js
 confirmationStep.js
