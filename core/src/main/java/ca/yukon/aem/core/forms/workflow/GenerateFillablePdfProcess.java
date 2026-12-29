@@ -148,14 +148,20 @@ public class GenerateFillablePdfProcess implements WorkflowProcess {
             throw new WorkflowException("Can't name the PDF for " + payloadPath + ": " + e.getMessage(), e);
         }
 
-        final byte[] pdf = render(stepArgs, formData);
+        final byte[] pdf = render(stepArgs, xdp, formData);
         final String outputPath = writePdf(resolver, payload, stepArgs.outputResource, pdf);
         wfData.getMetaDataMap().put(META_FILLABLE_PDF_PATH, outputPath);
         wfData.getMetaDataMap().put(META_FILLABLE_PDF_FILE_NAME, fileName);
         LOG.info("Wrote fillable PDF ({} bytes) to {} as {}", pdf.length, outputPath, fileName);
     }
 
-    private byte[] render(final StepArgs stepArgs, final String formData) throws WorkflowException {
+    /**
+     * Renders from the XDP's bytes rather than by name: the Forms Service fails to open a template by name
+     * from the workflow's thread ("AEM_FRM_001_004 … "r" is null"). The content root still lets fragments and
+     * images the XDP refers to load from its folder.
+     */
+    private byte[] render(final StepArgs stepArgs, final byte[] xdp, final String formData)
+            throws WorkflowException {
         final int slash = stepArgs.template.lastIndexOf('/');
         final PDFFormRenderOptions options = new PDFFormRenderOptions();
         options.setContentRoot(CRX_SCHEME + stepArgs.template.substring(0, slash));
@@ -163,8 +169,9 @@ public class GenerateFillablePdfProcess implements WorkflowProcess {
         if (stepArgs.locale != null) {
             options.setLocale(stepArgs.locale);
         }
-        try (Document data = new Document(formData.getBytes(StandardCharsets.UTF_8));
-             Document pdf = formsService.renderPDFForm(stepArgs.template.substring(slash + 1), data, options);
+        try (Document template = new Document(xdp);
+             Document data = new Document(formData.getBytes(StandardCharsets.UTF_8));
+             Document pdf = formsService.renderPDFForm(template, data, options);
              InputStream in = pdf.getInputStream()) {
             return toBytes(in);
         } catch (FormsServiceException | IOException e) {
