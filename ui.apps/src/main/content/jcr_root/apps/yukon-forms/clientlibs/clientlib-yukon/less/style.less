@@ -93,6 +93,20 @@ input[type=number] {
 	color: #ffffff;
 }
 
+html.aem-AuthorLayer-Edit .guideDateInputWidget:not(.dateInputWidget) {
+	display: flex;
+	gap: 0.5rem;
+	align-items: flex-end;
+}
+
+html.aem-AuthorLayer-Edit .guideDateInputWidget:not(.dateInputWidget) > [data-dateinput-wrapper] {
+	flex: 0 0 auto;
+}
+
+html.aem-AuthorLayer-Edit .guideDateInputWidget:not(.dateInputWidget) > [data-dateinput-wrapper] input {
+	width: 4rem;
+}
+
 @media (max-width : 767px) {
 	.afToolbarButton:has(.saveAndResume) {
 		float: none;
