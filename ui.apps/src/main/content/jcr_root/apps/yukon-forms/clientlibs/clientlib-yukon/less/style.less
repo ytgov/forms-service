@@ -88,6 +88,34 @@ input[type=number] {
 	border-color: #00454e;
 }
 
+.yukonCourts.secondaryButton button {
+	color: #191D34;
+	background: #ffffff;
+	border-color: #191D34;
+	border-style: solid;
+	padding: 6px 12px;
+}
+
+.yukonCourts.secondaryButton button:hover {
+	background: #191D34;
+	border-color: #191D34;
+	color: #ffffff;
+}
+
+html.aem-AuthorLayer-Edit .guideDateInputWidget:not(.dateInputWidget) {
+	display: flex;
+	gap: 0.5rem;
+	align-items: flex-end;
+}
+
+html.aem-AuthorLayer-Edit .guideDateInputWidget:not(.dateInputWidget) > [data-dateinput-wrapper] {
+	flex: 0 0 auto;
+}
+
+html.aem-AuthorLayer-Edit .guideDateInputWidget:not(.dateInputWidget) > [data-dateinput-wrapper] input {
+	width: 4rem;
+}
+
 @media (max-width : 767px) {
 	.afToolbarButton:has(.saveAndResume) {
 		float: none;
