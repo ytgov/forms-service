@@ -71,6 +71,22 @@ function _findRepeatableInstancesSOM(containerSOM, repeatableName) {
     return instanceManager.instances;
 }
 
+function _getSortedDates(containerName, repeatableName, fieldName) {
+    var instances = _findRepeatableInstances(containerName, repeatableName);
+    if (instances === "[]") return [];
+
+    var name = fieldName.trim();
+
+    return instances
+        .map(function (inst) {
+            var field = _findByName(inst, name);
+            var value = field && field.value ? String(field.value).trim() : "";
+            return /^\d{4}-\d{2}-\d{2}/.test(value) ? value.substring(0, 10) : "";
+        })
+        .filter(Boolean)
+        .sort();
+}
+
 /** Generic getter for a repeatable panel. Returns an array of objects,
 one per instance, with the fields you requested.
  *
@@ -426,6 +442,32 @@ function addPanelsFromData(sourceContainerName, sourceRepeatableName,
 
     return;
 };
+
+/** Returns the earliest date of a field across all instances of a repeatable panel.
+ *
+@name getEarliestDateFromRepeatablePanel Get the earliest date from a repeatable panel
+@param {string} containerName Name of the wrapper panel containing the repeatable
+@param {string} repeatableName Name of the repeatable child panel
+@param {string} fieldName Name of the date field
+@return {date} Date as YYYY-MM-DD, or an empty string if there is no date
+ */
+function getEarliestDateFromRepeatablePanel(containerName, repeatableName, fieldName) {
+    var dates = _getSortedDates(containerName, repeatableName, fieldName);
+    return dates.length ? dates[0] : "";
+}
+
+/** Returns the latest date of a field across all instances of a repeatable panel.
+ *
+@name getLatestDateFromRepeatablePanel Get the latest date from a repeatable panel
+@param {string} containerName Name of the wrapper panel containing the repeatable
+@param {string} repeatableName Name of the repeatable child panel
+@param {string} fieldName Name of the date field
+@return {date} Date as YYYY-MM-DD, or an empty string if there is no date
+ */
+function getLatestDateFromRepeatablePanel(containerName, repeatableName, fieldName) {
+    var dates = _getSortedDates(containerName, repeatableName, fieldName);
+    return dates.length ? dates[dates.length - 1] : "";
+}
 
 // listener for nav to destination panel for where to replicate data to
 (function () {
