@@ -16,18 +16,21 @@ class GenerateFillablePdfProcessTest {
         assertEquals("fillable.pdf", args.outputResource);
         assertEquals(RenderAtClient.AUTO, args.renderAtClient);
         assertNull(args.locale);
+        assertNull(args.fileName);
     }
 
     @Test
     void argumentsAreRead() {
         GenerateFillablePdfProcess.StepArgs args = GenerateFillablePdfProcess.StepArgs.parse(
                 "template=/content/dam/formsanddocuments/documents-of-record/hpw/Decision_RAP_v5.xdp,\n"
-                        + "outputResource = rap-decision.pdf, renderAtClient=yes, locale=en_CA, other=x");
+                        + "outputResource = rap-decision.pdf, renderAtClient=yes, locale=en_CA, other=x,\n"
+                        + "fileName=RAP-Decision-{rapNumber}-{date}.pdf");
         assertEquals("/content/dam/formsanddocuments/documents-of-record/hpw/Decision_RAP_v5.xdp", args.template);
         assertEquals("data.xml", args.dataResource);
         assertEquals("rap-decision.pdf", args.outputResource);
         assertEquals(RenderAtClient.YES, args.renderAtClient);
         assertEquals("en_CA", args.locale);
+        assertEquals("RAP-Decision-{rapNumber}-{date}.pdf", args.fileName);
     }
 
     @Test

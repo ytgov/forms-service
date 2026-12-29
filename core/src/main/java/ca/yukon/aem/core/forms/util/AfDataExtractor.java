@@ -1,29 +1,32 @@
 package ca.yukon.aem.core.forms.util;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import org.w3c.dom.DOMException;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.xml.sax.InputSource;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.transform.OutputKeys;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.dom.DOMSource;
-import javax.xml.transform.stream.StreamResult;
-import java.io.StringReader;
-import java.io.StringWriter;
+import java.util.Map;
 
 /**
- * Takes the form's own data out of an adaptive form submission, so an XDP can be merged with it.
+ * Takes the form's own data out of an adaptive form submission, as the XML an XDP can be merged with.
  *
  * <p>An adaptive form submits its data wrapped as
- * {@code <afData><afUnboundData><data>…</data></afUnboundData><afBoundData><data>…</data></afBoundData></afData>}.
- * An XDP binds to the form's root element (e.g. {@code <form1>}), so the wrapper has to go. The bound data
- * (form with a schema or form data model) is used when it holds an element, otherwise the unbound data.
- * Anything that isn't wrapped in {@code afData} is returned unchanged.</p>
+ * {@code <afData><afUnboundData><data>…</data></afUnboundData><afBoundData><data>…</data></afBoundData></afData>},
+ * or as the same structure in JSON when the form uses a JSON schema or a form data model. The bound data is
+ * used when it holds anything, otherwise the unbound data.</p>
+ *
+ * <p>JSON is turned into XML under a {@code <data>} root: an object becomes an element per property, an array
+ * becomes one element per item, all named after the property, and {@code null} becomes an empty element. So
+ * {@code {"a":{"b":[{"c":1},{"c":2}]}}} becomes {@code <data><a><b><c>1</c></b><b><c>2</c></b></a></data>}.</p>
+ *
+ * <p>Which element becomes the XDP's data record depends on the XDP. One generated from an adaptive form, such
+ * as {@code Decision_RAP_v4.xdp}, has a root subform named {@code data} that binds to {@code <data>} itself. An
+ * XFA form such as {@code form1} binds to the {@code <form1>} inside {@code <data>}. So {@code <data>} is
+ * unwrapped only when its only child element has the root subform's name.</p>
  */
 public final class AfDataExtractor {
 
@@ -36,81 +39,115 @@ public final class AfDataExtractor {
     }
 
     /**
-     * Returns the XML an XDP binds to: the first element inside {@code afBoundData/data}, or else inside
-     * {@code afUnboundData/data}. Returns {@code xml} unchanged when its root isn't {@code afData}.
+     * Returns the XML an XDP binds to.
      *
-     * @throws IllegalArgumentException when the XML can't be parsed, or it's wrapped but holds no form data
+     * @param submitted       the submitted data, XML or JSON, wrapped in {@code afData} or not
+     * @param rootSubformName the name of the XDP's root subform, or null when unknown. When null,
+     *                        {@code <data>} is unwrapped when it holds exactly one element.
+     * @throws IllegalArgumentException when the data can't be parsed, or it's wrapped but holds no form data
      */
-    public static String extractFormData(final String xml) {
-        final Document doc = parse(xml);
+    public static String extractFormData(final String submitted, final String rootSubformName) {
+        if (submitted == null || submitted.trim().isEmpty()) {
+            throw new IllegalArgumentException("The submitted data is empty");
+        }
+        final String trimmed = submitted.trim();
+        if (trimmed.startsWith("{")) {
+            return XmlSupport.serialize(record(fromJson(trimmed), rootSubformName));
+        }
+        final Document doc;
+        try {
+            doc = XmlSupport.parse(submitted);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("The submitted data isn't valid XML or JSON", e);
+        }
         final Element root = doc.getDocumentElement();
-        if (!AF_DATA.equals(localName(root))) {
-            return xml;
+        if (!AF_DATA.equals(XmlSupport.localName(root))) {
+            return submitted;
         }
-        Element formRoot = firstElement(child(child(root, AF_BOUND_DATA), DATA));
-        if (formRoot == null) {
-            formRoot = firstElement(child(child(root, AF_UNBOUND_DATA), DATA));
+        Element data = XmlSupport.child(XmlSupport.child(root, AF_BOUND_DATA), DATA);
+        if (!XmlSupport.hasChildElement(data)) {
+            data = XmlSupport.child(XmlSupport.child(root, AF_UNBOUND_DATA), DATA);
         }
-        if (formRoot == null) {
+        if (!XmlSupport.hasChildElement(data)) {
             throw new IllegalArgumentException("The submitted afData holds no form data");
         }
-        return serialize(formRoot);
+        return XmlSupport.serialize(record(data, rootSubformName));
     }
 
-    private static Document parse(final String xml) {
-        try {
-            final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setNamespaceAware(true);
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            factory.setExpandEntityReferences(false);
-            final DocumentBuilder builder = factory.newDocumentBuilder();
-            return builder.parse(new InputSource(new StringReader(xml)));
-        } catch (Exception e) {
-            throw new IllegalArgumentException("The submitted data isn't valid XML", e);
+    /** {@code <data>}, or the one element inside it when the XDP's root subform is named after that element. */
+    private static Element record(final Element data, final String rootSubformName) {
+        final Element only = XmlSupport.onlyChildElement(data);
+        if (only == null) {
+            return data;
         }
-    }
-
-    private static String serialize(final Element element) {
-        try {
-            final TransformerFactory factory = TransformerFactory.newInstance();
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            final Transformer transformer = factory.newTransformer();
-            transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
-            transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
-            final StringWriter out = new StringWriter();
-            transformer.transform(new DOMSource(element), new StreamResult(out));
-            return out.toString();
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Couldn't write the form data", e);
+        if (rootSubformName == null) {
+            return only;
         }
+        return rootSubformName.equals(XmlSupport.localName(only)) ? only : data;
     }
 
-    private static Element child(final Element parent, final String name) {
+    private static Element fromJson(final String json) {
+        final JsonElement parsed;
+        try {
+            parsed = JsonParser.parseString(json);
+        } catch (JsonParseException e) {
+            throw new IllegalArgumentException("The submitted data isn't valid JSON", e);
+        }
+        if (!parsed.isJsonObject()) {
+            throw new IllegalArgumentException("The submitted JSON isn't an object");
+        }
+        JsonObject formData = parsed.getAsJsonObject();
+        final JsonObject afData = object(formData, AF_DATA);
+        if (afData != null) {
+            formData = object(object(afData, AF_BOUND_DATA), DATA);
+            if (formData == null || formData.size() == 0) {
+                formData = object(object(afData, AF_UNBOUND_DATA), DATA);
+            }
+            if (formData == null || formData.size() == 0) {
+                throw new IllegalArgumentException("The submitted afData holds no form data");
+            }
+        }
+        final Document doc = XmlSupport.newBuilder().newDocument();
+        final Element root = doc.createElement(DATA);
+        doc.appendChild(root);
+        appendMembers(root, formData);
+        return root;
+    }
+
+    private static JsonObject object(final JsonObject parent, final String name) {
         if (parent == null) {
             return null;
         }
-        for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
-            if (n.getNodeType() == Node.ELEMENT_NODE && name.equals(localName(n))) {
-                return (Element) n;
-            }
-        }
-        return null;
+        final JsonElement value = parent.get(name);
+        return value != null && value.isJsonObject() ? value.getAsJsonObject() : null;
     }
 
-    private static Element firstElement(final Element parent) {
-        if (parent == null) {
-            return null;
+    private static void appendMembers(final Element parent, final JsonObject object) {
+        for (Map.Entry<String, JsonElement> member : object.entrySet()) {
+            append(parent, member.getKey(), member.getValue());
         }
-        for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
-            if (n.getNodeType() == Node.ELEMENT_NODE) {
-                return (Element) n;
-            }
-        }
-        return null;
     }
 
-    private static String localName(final Node node) {
-        return node.getLocalName() != null ? node.getLocalName() : node.getNodeName();
+    private static void append(final Element parent, final String name, final JsonElement value) {
+        if (value.isJsonArray()) {
+            final JsonArray items = value.getAsJsonArray();
+            for (JsonElement item : items) {
+                append(parent, name, item);
+            }
+            return;
+        }
+        final Element element;
+        try {
+            element = parent.getOwnerDocument().createElement(name);
+        } catch (DOMException e) {
+            // Not a valid XML name, so no XDP field can bind to it.
+            return;
+        }
+        parent.appendChild(element);
+        if (value.isJsonObject()) {
+            appendMembers(element, value.getAsJsonObject());
+        } else if (value.isJsonPrimitive()) {
+            element.setTextContent(value.getAsString());
+        }
     }
 }
