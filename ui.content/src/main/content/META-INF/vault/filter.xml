@@ -26,4 +26,6 @@
 	<filter root="/etc/languages"/>
     <filter root="/var/workflow/models/yukon-petition-dynamic-signatures" mode="merge"/>
     <filter root="/conf/global/settings/workflow/models/yukon-petition-dynamic-signatures" mode="merge"/>
+    <filter root="/var/workflow/models/yukon-rap-decision-fillable-pdf" mode="merge"/>
+    <filter root="/conf/global/settings/workflow/models/yukon-rap-decision-fillable-pdf" mode="merge"/>
 </workspaceFilter>

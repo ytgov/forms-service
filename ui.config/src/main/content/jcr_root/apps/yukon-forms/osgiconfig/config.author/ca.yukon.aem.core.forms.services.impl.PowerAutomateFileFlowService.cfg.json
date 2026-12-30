@@ -1,0 +1,6 @@
+{
+  "flow.url": "$[secret:FILE_FLOW_URL;default=]",
+  "site.url": "$[env:FILE_FLOW_SITE_URL;default=]",
+  "folder.path": "$[env:FILE_FLOW_FOLDER_PATH;default=]",
+  "timeout.ms": 60000
+}
