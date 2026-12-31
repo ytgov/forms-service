@@ -514,6 +514,15 @@
                         components="group:Adaptive Form">
                         <jcr:content jcr:primaryType="nt:unstructured"/>
                     </policy_883848764063>
+                    <policy_1798625426088
+                            jcr:lastModified="{Date}2026-12-30T14:27:20.039Z"
+                            jcr:lastModifiedBy="admin"
+                            jcr:primaryType="nt:unstructured"
+                            jcr:title="Yukon Core Form Container"
+                            sling:resourceType="wcm/core/components/policy/policy"
+                            components="[/libs/fd/afaddon/components/adobeSignBlock,/apps/yukon-forms/components/adaptiveForm/address,/apps/yukon-forms/components/adaptiveForm/customfileupload,/apps/yukon-forms/components/adaptiveForm/likertscale,/apps/yukon-forms/components/adaptiveForm/review-summary,/libs/fd/afaddon/components/summary,/apps/yukon-forms/components/adaptiveForm/validation-summary,group:Yukon Forms - Adaptive Form,/apps/yukon-forms/components/separator,/apps/yukon-forms/components/userinfo]">
+                        <jcr:content jcr:primaryType="nt:unstructured"/>
+                    </policy_1798625426088>
                 </formcontainer>
                 <numberinput jcr:primaryType="nt:unstructured">
                     <default

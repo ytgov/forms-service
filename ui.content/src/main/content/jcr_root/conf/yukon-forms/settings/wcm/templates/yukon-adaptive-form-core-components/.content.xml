@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jcr:root xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0"
+    jcr:primaryType="cq:Template">
+    <jcr:content
+        cq:lastModified="{Date}2026-12-30T14:27:20.047Z"
+        cq:lastModifiedBy="admin"
+        cq:templateType="/conf/yukon-forms/settings/wcm/template-types/af-page-v2"
+        jcr:description="CUSTOM TEMPLATE FOR ADAPTIVE FORM WITH CORE COMPONENTS."
+        jcr:primaryType="cq:PageContent"
+        jcr:title="Yukon Adaptive Form (Core Components)"
+        fileReference="/content/dam/yukon-forms/yukon-logo.png"
+        status="enabled"/>
+</jcr:root>

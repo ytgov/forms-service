@@ -5,6 +5,7 @@
  * Draws the item with setFocus before it's shown. setFocus also collapses the other items and moves focus into
  * the item, so their open/closed state is put back, and focus returns to what the user clicked.
  */
+// Functionality for AEM Forms Foundation Panel component
 function _drawAccordionItem(panel, activator) {
   var gb = window.guideBridge;
   var toggle = panel.querySelector('[data-guide-toggle="accordion-tab"]');
