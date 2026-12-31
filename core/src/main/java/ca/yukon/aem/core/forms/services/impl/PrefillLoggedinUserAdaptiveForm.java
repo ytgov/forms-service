@@ -187,6 +187,7 @@ public class PrefillLoggedinUserAdaptiveForm implements DataProvider {
 
     private static byte[] toXml(Map<String, String> fields) throws Exception {
         Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        doc.setXmlStandalone(true);
         Element rootElement = doc.createElement("data");
         doc.appendChild(rootElement);
         for (Map.Entry<String, String> field : fields.entrySet()) {
