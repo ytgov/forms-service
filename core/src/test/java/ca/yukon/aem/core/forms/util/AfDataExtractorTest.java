@@ -1,5 +1,6 @@
 package ca.yukon.aem.core.forms.util;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -8,14 +9,35 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AfDataExtractorTest {
 
+    private static final String PARSER = "javax.xml.parsers.DocumentBuilderFactory";
+    private static final String TRANSFORMER = "javax.xml.transform.TransformerFactory";
+    private static String previousParser;
+    private static String previousTransformer;
+
     @BeforeAll
     static void forceJdkXmlParser() {
         // The AEM SDK test classpath includes an old Xerces that does not implement
         // setFeature(). Force JAXP to use the JDK's built-in implementations instead.
-        System.setProperty("javax.xml.parsers.DocumentBuilderFactory",
-                "com.sun.org.apache.xerces.internal.jaxp.DocumentBuilderFactoryImpl");
-        System.setProperty("javax.xml.transform.TransformerFactory",
-                "com.sun.org.apache.xalan.internal.xsltc.trax.TransformerFactoryImpl");
+        previousParser = System.getProperty(PARSER);
+        previousTransformer = System.getProperty(TRANSFORMER);
+        System.setProperty(PARSER, "com.sun.org.apache.xerces.internal.jaxp.DocumentBuilderFactoryImpl");
+        System.setProperty(TRANSFORMER, "com.sun.org.apache.xalan.internal.xsltc.trax.TransformerFactoryImpl");
+    }
+
+    @AfterAll
+    static void restoreXmlFactories() {
+        // Other tests share this JVM and expect the classpath's factories (the JDK transformer, for one,
+        // adds standalone="no" to the XML declaration).
+        restore(PARSER, previousParser);
+        restore(TRANSFORMER, previousTransformer);
+    }
+
+    private static void restore(final String key, final String value) {
+        if (value == null) {
+            System.clearProperty(key);
+        } else {
+            System.setProperty(key, value);
+        }
     }
 
     @Test
