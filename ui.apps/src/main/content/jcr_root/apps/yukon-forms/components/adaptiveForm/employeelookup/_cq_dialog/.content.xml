@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jcr:root xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0" xmlns:granite="http://www.adobe.com/jcr/granite/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0"
+          xmlns:sling="http://sling.apache.org/jcr/sling/1.0"
+          jcr:primaryType="nt:unstructured"
+          jcr:title="\0"
+          sling:resourceType="cq/gui/components/authoring/dialog">
+    <content
+        jcr:primaryType="nt:unstructured"
+        sling:resourceType="granite/ui/components/coral/foundation/container">
+        <items jcr:primaryType="nt:unstructured">
+            <accordion
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="granite/ui/components/coral/foundation/accordion">
+                <items jcr:primaryType="nt:unstructured">
+                    <basic
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Basic"
+                        sling:resourceType="granite/ui/components/coral/foundation/container"/>
+                    <help
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Help Content"
+                        sling:resourceType="granite/ui/components/coral/foundation/container"/>
+                    <accessibility jcr:primaryType="nt:unstructured"/>
+                    <patterns
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/container"/>
+                    <lookupMessages
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Lookup Messages"
+                        sling:resourceType="granite/ui/components/coral/foundation/container">
+                        <items jcr:primaryType="nt:unstructured">
+                            <msgNoResultsEn
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                fieldLabel="No Results (English)"
+                                fieldDescription="Shown when nothing matches. {0} is what the user typed. Leave blank for the default."
+                                emptyText="No employees match “{0}”. Check the spelling or search by email address."
+                                name="./msgNoResultsEn"/>
+                            <msgNoResultsFr
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                fieldLabel="No Results (French)"
+                                fieldDescription="Shown when nothing matches. {0} is what the user typed. Leave blank for the default."
+                                emptyText="Aucun employé ne correspond à « {0} ». Vérifiez l’orthographe ou cherchez par adresse courriel."
+                                name="./msgNoResultsFr"/>
+                            <msgMoreResultsEn
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                fieldLabel="More Results (English)"
+                                fieldDescription="Shown under the list when there are more results than it shows. {0} is the number shown, {1} the total. Leave blank for the default."
+                                emptyText="Showing {0} of {1} results. Keep typing to narrow the list."
+                                name="./msgMoreResultsEn"/>
+                            <msgMoreResultsFr
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                fieldLabel="More Results (French)"
+                                fieldDescription="Shown under the list when there are more results than it shows. {0} is the number shown, {1} the total. Leave blank for the default."
+                                emptyText="\{0} résultats affichés sur {1}. Continuez à taper pour réduire la liste."
+                                name="./msgMoreResultsFr"/>
+                            <msgResultsAvailableEn
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                fieldLabel="Results Available (screen readers) (English)"
+                                fieldDescription="Announced to screen readers when results appear. {0} is the number of results. Leave blank for the default."
+                                emptyText="\{0} results available"
+                                name="./msgResultsAvailableEn"/>
+                            <msgResultsAvailableFr
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                fieldLabel="Results Available (screen readers) (French)"
+                                fieldDescription="Announced to screen readers when results appear. {0} is the number of results. Leave blank for the default."
+                                emptyText="\{0} résultats disponibles"
+                                name="./msgResultsAvailableFr"/>
+                            <msgSelectionRequiredEn
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                fieldLabel="Selection Required (English)"
+                                fieldDescription="Validation message when text is typed but no employee is selected from the list. Leave blank for the default."
+                                emptyText="Select an employee from the list"
+                                name="./msgSelectionRequiredEn"/>
+                            <msgSelectionRequiredFr
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                fieldLabel="Selection Required (French)"
+                                fieldDescription="Validation message when text is typed but no employee is selected from the list. Leave blank for the default."
+                                emptyText="Sélectionnez un employé dans la liste"
+                                name="./msgSelectionRequiredFr"/>
+                        </items>
+                    </lookupMessages>
+                </items>
+            </accordion>
+        </items>
+    </content>
+</jcr:root>
