@@ -7,9 +7,10 @@
  * person with several titles appears once per title. Writes to two hidden fields in the same panel:
  *   - empSelectedEmail: email of the selected employee, empty when nothing is selected
  *   - empSearchStatus:  ok | noResults | unavailable (also when the user is not signed in)
- * There are no per-form settings. When a form uses the lookup twice, the three names carry the same
+ * The only per-field settings are the messages (Lookup Messages in the field's properties: English
+ * and French, blank for the defaults in MESSAGES). When a form uses the lookup twice, the three names carry the same
  * prefix (for example mgrEmpSearch, mgrEmpSelectedEmail, mgrEmpSearchStatus): the outputs are the
- * fields named like this field, with "empSearch" replaced (case doesn't matter). Messages are in
+ * fields named like this field, with "empSearch" replaced (case doesn't matter). Messages are shown in
  * English or French, from the lang attribute of the page's <html> element: the Sites page the form
  * is embedded in, or the form's own locale when the form is opened directly.
  *
@@ -42,6 +43,21 @@
             selectionRequired: "Sélectionnez un employé dans la liste"
         }
     };
+
+    /**
+     * The messages for one language: each one authored in the field's Lookup Messages settings
+     * (data-msg-<name>-<lang> on the widget), or the default above when left blank.
+     */
+    function authoredMessages($root, lang) {
+        var defaults = MESSAGES[lang] || MESSAGES.en;
+        var messages = {};
+        Object.keys(defaults).forEach(function (key) {
+            var attr = "data-msg-" + key.replace(/[A-Z]/g, function (c) { return "-" + c.toLowerCase(); }) + "-" + lang;
+            var authored = $.trim($root.attr(attr) || "");
+            messages[key] = authored || defaults[key];
+        });
+        return messages;
+    }
 
     /**
      * Sets a field's value so that the form reacts as it does to a user's change: "When … is changed"
@@ -160,7 +176,8 @@
         this.timeoutMs = parseInt(data.timeoutMs, 10) || 10000;
         // The form is embedded inline, so this is the Sites page's language. Read in the browser
         // because AEM caches the form's HTML without regard to the page it's embedded in.
-        this.messages = String(document.documentElement.lang || "").toLowerCase().indexOf("fr") === 0 ? MESSAGES.fr : MESSAGES.en;
+        this.messages = authoredMessages(this.$root,
+                String(document.documentElement.lang || "").toLowerCase().indexOf("fr") === 0 ? "fr" : "en");
         var model = this.model();
         var prefix = namePrefix(model && model.name);
         this.emailFieldName = prefix + EMAIL_NAME;
